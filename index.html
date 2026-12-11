@@ -1945,7 +1945,7 @@ body.pc:not(.pgall).pg-robo #motions{display:grid;grid-template-columns:repeat(6
 <div id="shell">
 <aside id="side" aria-label="メニュー" data-l-aria>
   <div class="brand"><button id="navtog" data-nav="toggle" title="メニューを開く・たたむ" data-l-title aria-label="メニューを開く・たたむ" data-l-aria aria-expanded="true"><i></i><i></i><i></i></button>
-    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.170（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
+    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.171（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
   <nav id="pages" aria-label="ページ" data-l-aria>
     <button data-nav="story" id="nav-story" class="stog" title="ストーリー中と自由に組むを切りかえる" data-l-title><i data-ni="story"></i><span>ストーリー</span></button>
     <button data-pg="story" id="nav-stlist" class="sub" title="ストーリーの面の一覧：面を選んで始める" data-l-title><i data-ni="list"></i><span data-l>面を選ぶ</span></button>
@@ -12902,6 +12902,45 @@ if (T149.on) (function () {
       T[GT167.id] = t; if (STORY_TEXT.en && STORY_TEXT.en.st && STORY_TEXT.en.st !== T && STORY_TEXT.en.st[GT167.id]) STORY_TEXT.en.st[GT167.id] = t; }
   })();
 
+  // ---- v0.171（team/v171a・ブラインド v0.170 の迷い ①）：挑戦状の試合で「60秒1発も当たらない引き分け」をなくす「決着モード」。つまみ DR171（環境変数 DR171＝0／URL ?dr171=0 で前のまま）
+  //   起きていたこと：1章の答え（1-6：回避・攻撃 敵の位置 900 で撃つ・接近）どうし（おすすめ「撃ち合い隊」のやさしめ＝1章と同じ手順 と、1章の盤面の挑戦状）は、
+  //     撃てる向きに相手がいるとずっと撃つので「接近」まで行かず、距離 320〜410 で止まる。マシンガンの弾は 300 しか届かない（spd 10 × life 30）→ 1発も当たらない。
+  //     届かない弾にも「回避」のジャンプはするので、お互いジャンプしているように見えた（同じ盤面どうしは種を変えても 30/30 戦が命中0 の引き分け。tools/ui_draw171.js の前の数字）
+  //   直し：試合の rule.dr171 があるときだけ（画面の側が挑戦状の試合で付ける。ストーリー・実戦・ふだんの対戦は今までどおり）、
+  //     だれの攻撃も当たらない時間が DR171.idle フレーム続いたら「決着モード」に入る（入ったら試合の終わりまで続く）。
+  //     決着モードの間は、相手チームとの距離が DR171.near より遠い機体を、いちばん近い敵のほうへ1フレーム DR171.pull ずつ引き寄せる（盤面の動きはそのまま。外周・障害物は越えない）。
+  //     当たる距離まで寄ると、あとは盤面どうしの勝負になる（引き寄せは near より遠いときだけ）。
+  //   s.dr171＝{ on: 決着モードに入ったフレーム（入る前は 0）, last: 最後に当たったフレーム }。入ったフレームに s.ev へ { k: 'dr171' }（画面の帯と音）
+  //   数字の決め方：node tools/ui_draw171.js の「引き分けの数」（撃ち合い隊×1章の盤面 などを 30 種ずつ）。当たる試合（決着が 20 秒前後でつく試合）は idle まで行かないので変わらない
+  var DR171 = { on: 1, idle: 300, pull: 2, near: 100, jit: 0.5 };
+  (function () { try { var e = typeof process !== 'undefined' && process.env ? process.env : {}, q = typeof location !== 'undefined' ? location.search || '' : '';
+      if (e.DR171 === '0' || /[?&]dr171=0(&|$)/.test(q)) DR171.on = 0;
+      if (e.DR171 && e.DR171 !== '0' && e.DR171 !== '1') { var j = JSON.parse(e.DR171); for (var k in j) DR171[k] = j[k]; } } catch (x) { } })(); // 測るとき：DR171='{"idle":300,"pull":1.2}'
+  V142W.DR171 = DR171;
+  if (DR171.on) (function () {
+    function hitsOf(s) { var n = 0; for (var i = 0; i < s.bots.length; i++) n += (s.bots[i].got || 0) + (s.bots[i].pgot || 0); return n; }
+    function dmgOf(s) { var n = 0; for (var i = 0; i < s.bots.length; i++) n += s.bots[i].dIn || 0; return n; }
+    function inObs(s, x, y) { for (var k = 0; k < s.obs.length; k++) { var o = s.obs[k]; if (x > o.x0 - R && x < o.x1 + R && y > o.y0 - R && y < o.y1 + R) return true; } return false; }
+    var step1 = step; step = function (s) {
+      if (!s.rule || !s.rule.dr171 || s.over) return step1.apply(this, arguments);
+      var d = s.dr171 || (s.dr171 = { on: 0, last: 0, h: 0, g: 0 });
+      var r0 = step1.apply(this, arguments);
+      var h = hitsOf(s), g = dmgOf(s); if (h !== d.h || g !== d.g) { d.h = h; d.g = g; d.last = s.t; }
+      if (s.over) return r0;
+      if (!d.on && s.t - d.last >= DR171.idle) { d.on = s.t; d.rnd = mulberry((s.t * 7919 + Math.round(s.bots[0].x * 131 + s.bots[0].y * 17)) | 0); s.ev.push({ k: 'dr171' }); }
+      if (d.on) {
+        var b = s.bots, mv = [];
+        for (var i = 0; i < b.length; i++) { var me = b[i]; mv.push(null); if (me.dead || me.npc) continue;
+          var o = null, od = 0; for (var k = 0; k < b.length; k++) { var q = b[k]; if (q.dead || q.tm === me.tm) continue; var dd = Math.hypot(q.x - me.x, q.y - me.y); if (!o || dd < od) { o = q; od = dd; } }
+          if (!o || od <= DR171.near) continue;
+          var p = Math.min(DR171.pull * (1 + (d.rnd() - 0.5) * 2 * DR171.jit), (od - DR171.near) / 2), a = Math.atan2(o.y - me.y, o.x - me.x) + (d.rnd() - 0.5) * 2 * DR171.jit; mv[i] = [Math.cos(a) * p, Math.sin(a) * p]; }
+        // 動かすのは全機が決まってから（番号順で有利不利が出ないように）
+        for (i = 0; i < b.length; i++) { if (!mv[i]) continue; var bt = b[i], nx = Math.max(R, Math.min(W - R, bt.x + mv[i][0])), ny = Math.max(R, Math.min(H - R, bt.y + mv[i][1]));
+          if (inObs(s, nx, ny)) continue; bt.x = nx; bt.y = ny; }
+      }
+      return r0; };
+  })();
+
   // v0.143（sue 2026-12-04 10:21「先に 弾/特殊 を選択してから 数か％」・10:40）：「残りの数をくらべる」に、くらべ方「％」（満タンに対する割合）を足す。つまみ PCT143（on＝0 で前と同じ）
   //   ％のときは、くらべ方 op を 'gep'（％以上）・'lep'（％以下）にする。数字 n は 0〜100（％）
   //     弾（am）：武器ごとに「いまの弾の数 ÷ その武器の満タン」。武器を決めていない（c.w なし）ときは、数と同じ考え方＝以上は「どれかが」、以下は「どれも」
@@ -21933,6 +21972,7 @@ function rescueSkip(id){var sy=st.story,i=storyIdx(id),s=R.storyStage(id),nx=R.S
  *   いちばん上の版が、画面の上の版の表示（page.html の「試作 vX」）と同じになるようにする（build.js が確かめる）
  * 見た版は端末に保存（localStorage の robo_seen_ver）。自動のテスト（Playwright など navigator.webdriver のとき）は自動で出さない（ほかの画面の確かめのじゃまをしないため） */
 var CHANGES=[
+{v:'v0.171',d:'2026-12-11',l:['挑戦状で同じような手順どうしがよけ合って1発も当たらないとき、10秒たつと「決着モード」で近づくように','引き分けでも「決まらなかった理由」と直し方を出すように','実戦は始める前から 1-6 の盤面を引きつぎ、ヒントも勝ちに近づく形に','2-1 で案内中は右の欄をパレットのままに。2-2 は新しい盤面から始まることを知らせるように','体験版のメニューに挑戦状の入口、優先の上げ下げの説明、返信のチーム名を「○○のチーム」に']},
 {v:'v0.170',d:'2026-12-11',l:['キットの挑戦状を少しやさしく（1章をふつうに終えた盤面で勝ったり負けたり）。2回続けて負けると、キットが一言ヒントと「おすすめで受けてみる」を出します','挑戦状で負けたあと、どこから直しに行っても「▶ 挑戦状の相手ともう1回」ですぐ再挑戦できます。返す挑戦状は、その試合の人数で作ります','体験版の 2-2 のあとは「体験版のつづき：実戦・挑戦状へ」。挑戦状のカードは描いている間「描いています…」と出し、描けないときは写真なしのカードを出します']},
 {v:'v0.169',d:'2026-12-11',l:['挑戦状は、ストーリーで作った自分の盤面でも受けられるようになりました（いちばん上に出ます）。おすすめチームで受けたときは「おすすめで勝った」と分かるようにしました','負けたあとの「直す所を見る」で、戦った盤面を開いてそのチップを光らせ、直したら同じ挑戦状にもう1回挑めます','実戦のヒントを、あなたの今の盤面の数字に合わせて出すようにしました（「いま 150 → 450」など）','会話の1ページ目が飛ばされることがあったのを直しました']},
 {v:'v0.168',d:'2026-12-11',l:['4-3 の始めに、塗装も番号もない「ブランク」がずらりと並ぶ場面（押すと飛ばせます）','英語表示の人名・陣営名・機体名を設定事典の英語名に（Kit・Holt・Dog-Ear Works・Chick など）']},
@@ -35404,6 +35444,213 @@ var C3165={on:!/[?&]ch3talk165=0(&|$)/.test(typeof location!=='undefined'?locati
       if(s5.win&&!has(s5.win,/標準手順/))s5.win=s5.win.concat([['rowena','……想定外ね。標準手順に書き足しておくわ']]);
       C3165.done['3-5']=1;}
   }catch(e){}
+})();
+
+/* ---- v0.171 作業（team/v171a・ブラインド v0.170 楽しさ 3/5 の上位）。つまみ DR171（URL ?dr171=0 で off＝v0.170 と同じ。戦闘の側 src/engine/8zp_draw171.js も同じ ?dr171=0 で止まる） ----
+ *  元のファイルは変えず、外から包む。確かめ：node tools/ui_draw171.js（dist/friend.html・1280×800）
+ *  1 撃ち合い隊どうしの「60秒1発も当たらない引き分け」
+ *    原因：友だちが人の挑戦状を受けるときのおすすめは「やさしめ」＝手順が1章の答え（7z5_chfix169.js の CF169.easy）。1章の盤面の挑戦状（1-6 の答え）と
+ *      撃ち合い隊（黄・マシンガン）は機体も手順も同じ → 距離 320〜410 で止まって撃ち合い、マシンガンの弾（届くのは 300）は1発も届かない。同じ盤面どうしは種を変えても 30/30 戦が命中0 の引き分け。
+ *    直し a（おすすめ）：やさしめの手順の「回避」のジャンプの向きだけ「左」→「右」に（CF169.easy のあとに入れかえる）。同じ手順どうしにならず、動きがずれて撃ち合いになる。
+ *      強さはほぼ同じ（3対3 で1章の答え×3 に 14→16 勝／30。1対1 で1章の盤面に 0勝0負30分 → 15勝13負2分）
+ *    直し b（決着モード）：挑戦状の試合だけ rule.dr171 を付ける（戦闘の側：だれにも当たらない時間が 10 秒続いたら、相手のほうへ引き寄せる）。
+ *      入ったら、上に「決着モード」の札と、残り秒数の下に「⚡ 決着モード」の小さな札（この試合の終わりまで）。実戦・ストーリー・ふつうの対戦は今までどおり（実戦1 に付けると勝てなくなる：tools/ui_draw171.js の測り）
+ *  2 引き分けの結果に「決まらなかった理由」と「直し方」（7q_verdict158.js の負けの窓と同じ形・同じ「直す所を見る ▶」）
+ *    命中0（お互い1発も当たらない）：「1発も当たりませんでした」をはっきり。直し方は、盤面の「回避」のジャンプの向きを「後ろ」に（同じ手順どうしで一番効いた直し。1章の盤面どうし 30戦：0勝 → 18勝）。
+ *      ジャンプがなければ、撃つ前の「敵の位置」の距離を縮める（負けの「攻撃が届いていない」と同じ）
+ *    当たったけれど同じだけ削り合った：負けの理由の決め方（vdLose）で直し方を1つ。実戦（体験版）は一言ガイドを直し方に（vdTrial。負けと同じ）
+ *  3 実戦：対戦のページの機体の欄は「チップ7枚」（はじめのままの盤面）なのに、戦うと 1-6 の盤面（6枚）を引きつぐ → 実戦を選んで対戦のページを開いたときに引きつぐ（欄と戦う盤面を同じに）
+ *    実戦1（D1）の一言ガイド：「接近 150→450」だけでは 勝ち 42／負け 45／命中0 の引き分け 13（100戦・体験版の数字）。
+ *      「回避」のジャンプの向きを「後ろ」にすると 67／33／0 → 一言ガイドと「いま X → 目標 Y」の表に ③ として足す（7s7_hint169.js の HT169.hintFor・tw130State を包む）
+ *  4 返信の挑戦状のチーム名が空（うすい字の「チーム」だけ）→ 作った人の名前があれば「○○のチーム」、なければ機体の名前（ラッシュ1 → ラッシュ隊）を入れておく
+ *    挑戦状を受ける窓のカードが「カードを描いています…」のまま長い：FB170（7z3_fix170.js）の見張りは動いている（3D の写真が 8秒できなければ写真なし・16秒で「出せませんでした」）。
+ *      ブラインドでは読んでから約15秒たっても札のまま（長く遊んだあとのソフト描画で 3D が遅い）→ 待つのを 2.5秒に（写真なしのカードを早く出す。3D があとでできたら差しかわる＝FB170 のまま）
+ * ---- */
+var DR171={on:!/[?&]dr171=0(&|$)/.test(typeof location!=='undefined'?location.search||'':''),n:{carry:0,name:0}};
+(function(){if(!DR171.on)return;
+  var EN={'決着モード':'Showdown','⚡ 決着モード':'⚡ Showdown','10秒だれにも当たらなかったので、おたがいが引き寄せられます（この試合の終わりまで）':'Nobody landed a hit for 10 seconds, so both sides are pulled together (until the end of this match)',
+    '決まらなかった理由':'Why it was a draw','1発も当たりませんでした（命中 0）':'Not a single hit landed (0 hits)',
+    'お互いに1発も当たらなかった（自分は {n}発撃って命中 0）。同じような手順どうしで、同じ向きに跳んでよけ合っていたのかも':'Neither side landed a hit (you fired {n} and hit 0). Similar routines may have kept dodging the same way',
+    'お互いに1発も当たらなかった（攻撃を1回も出していない）':'Neither side landed a hit (no attack was made)',
+    '「回避」の中のジャンプの向きを「{a}」→「後ろ」に変えてみよう。同じ手順の相手とずれて、撃ち合いになるよ':'Change the jump direction in "Dodge" from "{a}" to "Back". You\'ll fall out of step with a same-routine opponent and start trading shots',
+    '同じくらい削り合って、勝ち負けがつかなかったのかも':'You both dealt about the same damage, so neither side won',
+    '「回避」の中の「ジャンプ」の向き いま「{a}」→「後ろ」に（右の欄で向きを選ぶ。弾をよけながら間合いをずらす）':'In "Dodge", the jump direction: now "{a}" → "Back" (pick it in the right panel; dodge while shifting the distance)',
+    '「回避」の中の「ジャンプ」の向きを「後ろ」に':'Set the jump direction in "Dodge" to "Back"','{n}つ直します。':'{n} fixes.',
+    '{u}のチーム':'{u}\'s team','{n}隊':'{n} Squad','開いて「ジャンプ」':'Open: "Jump"','1-6 の盤面':'1-6 board'};
+  try{if(typeof LT!=='undefined'&&LT.en)for(var k in EN)if(!Object.prototype.hasOwnProperty.call(LT.en,k))LT.en[k]=EN[k];if(typeof LTS!=='undefined')LTS=null;}catch(e){}
+  var css=[];
+  function jumpName(a){var x=R.ACT&&R.ACT[a];return x?L(x.name).replace(/にジャンプ$|でジャンプ$/,''):a;}// 左にジャンプ → 左
+
+  /* ---- 1a おすすめ（やさしめ）の回避の向き ---- */
+  var ANS=null;function ansCells(){if(ANS==null){try{var a=R.storyAnswer('1-6');ANS=JSON.stringify(a.cells);}catch(e){ANS='';}}return ANS;}
+  function evdJump(p){var r=null;(p&&p.cells||[]).forEach(function(c,i){if(r||!c||c.k!=='g'||!(c.f==='evd'||c.nm==='回避'))return;var cs=c.b&&c.b.cells||[];
+    cs.forEach(function(x,j){if(!r&&x&&x.k==='a'&&R.ACT[x.a]&&R.ACT[x.a].cat==='jump')r={o:i,i:j,ch:x,g:c};});});return r;}
+  DR171.evdJump=evdJump;
+  function swap(p){try{if(!p||!ansCells()||JSON.stringify(p.cells)!==ansCells())return p;var q=clone(p),j=evdJump(q);if(j&&j.ch.a==='jl')j.ch.a='jr';return q;}catch(e){return p;}}
+  if(typeof ch158RecTeam==='function'){var rt0=ch158RecTeam;ch158RecTeam=function(r){var t=rt0.apply(this,arguments);return Array.isArray(t)?t.map(swap):t;};}
+
+  /* ---- 1b 決着モード：挑戦状の試合に rule.dr171 ---- */
+  if(typeof startBattle==='function'){var sb0=startBattle;startBattle=function(rp){try{if(rp&&rp.ch158){var r=rp.rule||{};if(!r.dr171){r=Object.assign({},r,{dr171:1});rp.rule=r;}}}catch(e){}return sb0.apply(this,arguments);};}
+  function drOn(){return !!(typeof S!=='undefined'&&S&&S.dr171&&S.dr171.on);}
+  function pill(){var c=$('clockT')||$('clock');var p=$('dr171pill');var on=drOn()&&typeof inBattle!=='undefined'&&inBattle;
+    if(!on){if(p)p.classList.add('hide');return;}
+    if(!p){p=el('div','dr171pill');p.id='dr171pill';p.textContent=L('⚡ 決着モード');p.title=L('10秒だれにも当たらなかったので、おたがいが引き寄せられます（この試合の終わりまで）');}
+    if(c&&(p.parentNode!==c.parentNode||p.previousSibling!==c))c.parentNode.insertBefore(p,c.nextSibling);p.classList.remove('hide');}
+  if(typeof onEvents==='function'){var oe0=onEvents;onEvents=function(){try{if(typeof S!=='undefined'&&S&&S.ev&&S.ev.some(function(e){return e.k==='dr171';})){banner(L('決着モード'),'dr171');try{sfx('go');}catch(e){}}}catch(e){}var r=oe0.apply(this,arguments);try{pill();}catch(e){}return r;};}
+  if(typeof clockT==='function'){var ck0=clockT;clockT=function(){var r=ck0.apply(this,arguments);try{pill();}catch(e){}return r;};}
+  if(typeof leaveBattle==='function'){var lb0=leaveBattle;leaveBattle=function(){var r=lb0.apply(this,arguments);try{var p=$('dr171pill');if(p)p.classList.add('hide');}catch(e){}return r;};}
+  css.push('#banner.show.dr171{color:#ffd23f;text-shadow:0 0 22px #ff7a1c,0 0 5px #ff9a3c;animation:bn2 1.1s ease-out both}',
+    '.dr171pill{display:inline-block;margin:2px 0 0;padding:2px 10px;border-radius:999px;background:rgba(255,122,28,.18);border:1px solid rgba(255,170,60,.75);color:#ffd28a;font-size:13px;font-weight:800;white-space:nowrap}',
+    '.dr171pill.hide{display:none}');
+
+  /* ---- 2 引き分けの「決まらなかった理由」と「直し方」 ---- */
+  function drawCalc(){if(typeof vd158Ok!=='function'||!vd158Ok()||S.winner!==-1)return null;var o;try{o=vd158Scan();}catch(e){return null;}
+    var took=o.took.shot+o.took.melee+o.took.other,zero=o.hits===0&&took<=0,v;
+    if(zero){var bi=0;for(var i=0;i<S.bots.length;i++)if(S.bots[i].tm===0){bi=i;break;}var p=S.bots[bi].prog;
+      v={w:'draw',zero:1,bi:bi,t:o.shots>0?L('お互いに1発も当たらなかった（自分は {n}発撃って命中 0）。同じような手順どうしで、同じ向きに跳んでよけ合っていたのかも',{n:o.shots}):L('お互いに1発も当たらなかった（攻撃を1回も出していない）'),fix:'',go:null};
+      var j=evdJump(p);
+      if(j&&j.ch.a!=='jb'){v.fix=L('「回避」の中のジャンプの向きを「{a}」→「後ろ」に変えてみよう。同じ手順の相手とずれて、撃ち合いになるよ',{a:jumpName(j.ch.a)});v.go={bi:bi,o:j.o,lab:L('開いて「ジャンプ」')};}
+      else{var r=typeof vdEnFire==='function'?vdEnFire(p):null;
+        if(r){var er=r.ch.c.r|0,en2=er>350?300:Math.max(100,er-50);v.fix=L('撃つ前の「敵の位置」の距離を {a} → {b} くらいに縮めて、近づいてから撃つと当たりやすいかも',{a:er,b:en2});v.go={bi:bi,o:r.o,lab:r.i>=0?L('開いて「敵の位置」'):L('この「敵の位置」')};}
+        else{v.fix=L('パレットの「敵の位置」を置いて、はい（近い）の先に「射撃」をつなぎ、近づいてから撃とう');v.go={bi:bi,pal:'c:en',lab:L('「敵の位置」')};}}
+      try{if(typeof vdTrial==='function')vdTrial(v);}catch(e){}}
+    else{try{v=vdLose(o);}catch(e){v=null;}if(!v)return null;v=Object.assign({},v,{w:'draw'});v.t=L('同じくらい削り合って、勝ち負けがつかなかったのかも')+(v.why&&v.why!=='close'&&v.t?'（'+v.t+'）':'');}
+    return v;}
+  DR171.calc=drawCalc;
+  function drawMount(){var a=$('vd158');if(a&&a.classList.contains('vddraw'))a.remove();var v=drawCalc();if(!v)return null;if($('vd158'))return null;
+    var g=el('div','glose vdlose vddraw');g.id='vd158';
+    if(v.zero)g.appendChild(el('b','dr171zero',L('1発も当たりませんでした（命中 0）')));
+    var r1=el('div','vdr');r1.appendChild(el('b',null,L('決まらなかった理由')));r1.appendChild(el('span',null,v.t));g.appendChild(r1);
+    var r2=el('div','vdr');r2.appendChild(el('b',null,L('直し方')));r2.appendChild(el('span',null,v.fix));g.appendChild(r2);
+    if(v.note)g.appendChild(el('small','vdnote',v.note));
+    if(v.go){var bt=el('button','btn c1lgo',L('直す所を見る ▶'));bt.id='vd158go';bt.type='button';bt.onclick=function(e){e.stopPropagation();edSnd('pick');vd158Go(v.go);};g.appendChild(bt);}
+    var rs=$('rstory');if(rs)rs.insertBefore(g,rs.firstChild);return g;}
+  DR171.mount=drawMount;
+  if(typeof resultText==='function'){var rt1=resultText;resultText=function(){var w=rt1.apply(this,arguments);try{if(typeof VD158!=='undefined'&&VD158.on)drawMount();}catch(e){}return w;};}
+  css.push('#res .vddraw .dr171zero{display:block;margin:0 0 6px;font-size:15px;color:#ff8f8f}');
+
+  /* ---- 3 実戦：対戦のページを開いた時点で 1-6 の盤面を引きつぐ（機体の欄と戦う盤面を同じに） ---- */
+  function carryNeed(d){try{var sy=st.story;if(!d||!sy||sy.cur||!sy.done||!sy.done['1-6']||!sy.boards||!sy.boards['1-6']||typeof duelFresh!=='function')return false;
+    return st.tm.slice(0,d.mode).some(function(id){return id!=null&&duelFresh(hgP(id));});}catch(e){return false;}}
+  var busy=false;
+  if(typeof vsUi==='function'&&typeof duelCarry==='function'){var vu0=vsUi;vsUi=function(){
+    if(!busy&&typeof page!=='undefined'&&page==='vs'&&!(typeof inBattle!=='undefined'&&inBattle)&&$('vstabs')){try{var d=duelOn();if(d&&vsTabNow()==='duel'&&!(typeof duelLock==='function'&&duelLock(d))&&carryNeed(d)){busy=true;
+        var cn=duelCarry(d);if(cn){DR171.n.carry++;save();emsg(cn>1?L('ストーリー 1-6 の盤面を、実戦に出る機体（{n}機）に引きつぎました',{n:cn}):L('ストーリー 1-6 の盤面を、実戦に出る機体に引きつぎました'));}busy=false;}}catch(e){busy=false;}}
+    return vu0.apply(this,arguments);};}
+
+  // 機体の欄：1-6 の盤面のままの機体は「チップ○枚」（上の段の数）でなく「1-6 の盤面」と出す（直す画面の「考えるチップ：6枚」と数がちがって迷った）
+  function is16(p){try{var b=st.story&&st.story.boards&&st.story.boards['1-6'];if(!b||!p)return false;var q=safeDecode(b);return !!q&&JSON.stringify(q.cells)===JSON.stringify(p.cells);}catch(e){return false;}}
+  DR171.is16=is16;
+  if(typeof teamUi==='function'){var tu0=teamUi;teamUi=function(){var r=tu0.apply(this,arguments);try{[].forEach.call(document.querySelectorAll('#teamme .tmh>.tm .tmb[data-slot]'),function(b){var k=+b.dataset.slot,id=st.tm[k],p=id!=null?hgP(id):null,sm=b.querySelector('.nbt small');
+      if(!p||!sm||/出ない/.test(sm.textContent)||!is16(p))return;sm.textContent=R.BODIES[R.bodyOf(p)].name+'・'+L('1-6 の盤面');sm.classList.add('dr171b');});}catch(e){}return r;};}
+
+  /* ---- 3 実戦1（D1）の一言ガイドに「回避のジャンプの向き」 ---- */
+  if(typeof HT169!=='undefined'&&HT169.on&&typeof HT169.hintFor==='function'&&typeof TRIAL_HINT!=='undefined'){
+    var item=function(p){var j=evdJump(p);if(!j||j.ch.a==='jb')return '';return L('「回避」の中の「ジャンプ」の向き いま「{a}」→「後ろ」に（右の欄で向きを選ぶ。弾をよけながら間合いをずらす）',{a:jumpName(j.ch.a)});};
+    var hint=function(){var p=null,h=null;try{p=HT169.board();h=HT169.hintFor(p);}catch(e){}if(!h)return HT169.d1Old;var x=p?item(p):'';if(!x)return h;
+      var m=h.match(/^(\d)つ直します。/);if(m){var n=+m[1];return L('{n}つ直します。',{n:n+1})+h.slice(m[0].length)+'　'+'①②③④⑤'.charAt(n)+x;}
+      return L('{n}つ直します。',{n:1})+'①'+x;};
+    DR171.hint=hint;
+    try{Object.defineProperty(TRIAL_HINT,'D1',{configurable:true,enumerable:true,get:hint,set:function(v){HT169.d1Old=v;}});}catch(e){}}
+  if(typeof tw130State==='function'&&typeof TW130!=='undefined'){var ts1=tw130State;tw130State=function(id,ms,live){var r=ts1.apply(this,arguments);if(id!=='D1'||!r)return r;
+    try{var p=(ms||[])[0],j=evdJump(p);if(!j)return r;var it={lab:'「回避」の中の「ジャンプ」の向きを「後ろ」に',ok:function(q){var y=evdJump(q);return !!(y&&y.ch.a==='jb');}};
+      var s=tw130Item(it,p,live);s.it=it;s.wait=r.some(function(x){return !x.ok&&x.it&&x.it.ok;});r=r.concat([s]);}catch(e){}return r;};}
+
+  /* ---- 4a 返信の挑戦状のチーム名 ---- */
+  function defName(tm){var u='';try{u=cardClean((typeof TC!=='undefined'&&TC.set&&TC.set.user)||'',24)||cardClean(fbLoad().name,24);}catch(e){}
+    if(u)return cardClean(L('{u}のチーム',{u:u}),24);
+    var p=tm&&tm[0];var n=p?R.nameNorm(p.name)||'':'';if(!n)try{n=R.robotName(p,0);}catch(e){n='';}
+    var b=String(n||'').replace(/[0-9０-９]+$/,'');return cardClean(b&&b!==n?L('{n}隊',{n:b}):n,24);}
+  DR171.defName=defName;
+  if(typeof CH158!=='undefined'&&typeof CH158.make==='function'){var mk1=CH158.make;CH158.make=function(tm,name){var r=mk1.apply(this,arguments);
+    try{var i1=$('ch158name');if(i1&&!String(i1.value||'').trim()){var t=tm||(typeof mineNow==='function'?mineNow():null);var d=defName(t);if(d){i1.value=d;DR171.n.name++;i1.dispatchEvent(new Event('input'));}}}catch(e){}return r;};}
+
+  /* ---- 4b 挑戦状の窓のカード：3D の写真を待つのは 2.5秒まで（7z3_fix170.js の FB170.wait 8秒 → DR171.card）。そのあとは写真なしのカード（QR・名前あり）を出し、3D ができたら差しかわる ---- */
+  DR171.card=2500;if(typeof FB170!=='undefined'&&FB170.on&&FB170.wait>DR171.card)FB170.wait=DR171.card;
+
+  var s=el('style');s.id='dr171css';s.textContent=css.join('\n');document.head.appendChild(s);
+})();
+
+/* ---- v0.171 作業（team/v171b）ブラインドテスト v0.170（3回目）の直し。つまみ UI171（URL ?ui171=0 で off＝v0.170 と同じ） ----
+ *  元のファイルは変えず、外から包む（このファイルは src/ui のいちばん後ろ。7z5_chfix169.js の CH158.opts なども包めるように 7zz にした）
+ *  1 2-1 でパレットが見えなくなる：START を選ぶと右の欄が「選んだチップの設定」に切りかわり、案内の「ターゲットを決める」が見えない
+ *    原因：1-5 から先は帯が「目標＋ヒント」の形（69zzv_v144c.js の G144C）になり、光（.ghl）を消すので、
+ *      54_layb.js の laybGuide（光っている所を見えるほうにする）が効かなくなっていた。案内（c1Guide）はパレットのチップを指していた
+ *    直し：案内（c1Guide の t）がパレットのチップを指している間は、右の欄を自動で「チップを置く」にする（laybAuto を包む。札を手で押したときはそのまま）。
+ *      そのチップの分類は開き（c1Pal がもとから開く）、見える所へスクロールし、うすい点線の枠（.u171pal。指のマークは出さない）で示す
+ *  2 2-2 で 2-1 に置いたチップが消える：2-2 はわざと「置き場のプロトコルを並べた新しい盤面（いちばん上＝白紙のプロトコル）」から始まる
+ *    （src/engine/8w_v142story.js の s22.fromLib2＝['', 回避, 攻撃, 接近]・fail＝[回避, 攻撃, 接近]。2-3 も同じ作り。相手は1台なので「ターゲットを決める」は要らない）
+ *    直し：知らせる。①直す前の試合の文（introPre）を正しい並びに（前は「白紙 → 回避 → …」で、実際の直す前の盤面と合っていなかった）
+ *      ②やることカードのいちばん上に1行 ③はじめて 2-2 の盤面を出したとき、右の欄の下に一言（emsg）。2-1 の盤面は 2-1 に残る
+ *  3 友だちに通じない文：挑戦状を受けるときのおすすめチームの説明「手順は1章と同じ」→ 1章をクリアしていない人には
+ *    「よける・撃つ・近づく の手順入り」（1章をクリアした人は今の文のまま）
+ *  4 細かい所
+ *    a 体験版のメニュー（第1章クリアの窓 trPanel）に「✉ 挑戦状（友だちと送り合う）」の行（7z3_fix170.js のおわりの窓と同じ動き）
+ *    b 戦闘中、上の「狙い：◆相手1」（#clock）と右上の「おまかせ：◆相手1（…）」（#camlbl）が重なる → 札の名前の（ ）を外し、それでも重なれば札を時計の帯の下へ
+ *    c 「▲ 優先を上げる／▼ 優先を下げる」：ボタンに説明（title）と、ボタンの下に1行「上から順に見て、命令を出した最初のプロトコルが動く」
+ *  確かめ：node tools/ui_ui171.js（PC 3サイズ・dist/friend.html）
+ */
+var UI171={on:!/[?&]ui171=0(&|$)/.test(typeof location!=='undefined'?location.search||'':''),seen22:0};
+// 英語の訳（文だけ。つまみに関係なく足す。表にあるものは上書きしない）
+(function(){if(typeof LT==='undefined'||!LT.en)return;var T={
+  'チップを組んだことがない人向け（よける・撃つ・近づく の手順入り）':'For players who haven\'t built chips yet (comes with a dodge, shoot, approach routine)',
+  '挑戦状（友だちと送り合う）':'Challenges (send to friends)','自分のチームで挑戦状を作って送る・もらった挑戦状を受ける':'Make a challenge from your team, or accept one you received',
+  '上から順に見て、命令を出した最初のプロトコルが動きます（出さなければ次へ）。▲ で上げると先に見ます':'Protocols are checked from the top; the first one that gives a command acts (if not, the next one is checked). ▲ moves it up so it is checked earlier'};
+  Object.keys(T).forEach(function(k){if(!(k in LT.en))LT.en[k]=T[k];});})();
+(function(){if(!UI171.on)return;
+  var css=[];
+  /* ---- 1 案内がパレットのチップを指している間は、右の欄をパレットに ---- */
+  function palWant(){try{if(typeof laybOn!=='function'||!laybOn()||inBattle||page!=='chip'||GUIDE.off||TK)return null;
+      var s=guideStage();if(!s||typeof c1Form!=='function'||!c1Form(s)||typeof c1Guide!=='function')return null;
+      var g=$('gnext');if(!g||g.className.indexOf('hide')>=0)return null;
+      var o=c1Guide(s.id),t=o&&o.t;return t&&t.closest&&t.closest('#palcol')?t:null;}catch(e){return null;}}
+  UI171.palWant=palWant;
+  if(typeof laybAuto==='function'){var la0=laybAuto;laybAuto=function(){var a=la0.apply(this,arguments);if(a==='set'&&!brush&&!multi()&&palWant())return 'pal';return a;};}
+  function palMark(){[].forEach.call(document.querySelectorAll('.u171pal'),function(x){x.classList.remove('u171pal');});
+    var t=palWant();if(!t||typeof LAYB==='undefined'||LAYB.tab!=='pal')return;t.classList.add('u171pal');try{t.scrollIntoView({block:'nearest'});}catch(e){}}
+  if(typeof guideMark==='function'){var gm0=guideMark;guideMark=function(){var r=gm0.apply(this,arguments);try{palMark();}catch(e){}return r;};}
+  if(typeof renderEdit==='function'){var re1=renderEdit;renderEdit=function(){var r=re1.apply(this,arguments);try{palMark();}catch(e){}return r;};}
+  css.push('#palette .palb.u171pal{outline:2px dashed #ffd060;outline-offset:2px;border-radius:8px}');
+
+  /* ---- 2 2-2 は新しい盤面から（知らせる） ---- */
+  var NOTE22='2-2 は新しい盤面から始まります：いちばん上（START）は白紙のプロトコル。相手は1台なので、2-1 で置いた「ターゲットを決める」は外しました（2-1 の盤面は 2-1 に残っています）';
+  UI171.note22=NOTE22;
+  if(typeof introPre==='function'){var ip0=introPre;introPre=function(id){if(id==='2-2')return L('2-1 の盤面から「ターゲットを決める」を外した形（回避 → 攻撃 → 接近）');return ip0.apply(this,arguments);};}
+  if(typeof guideOpen==='function'){var go0=guideOpen;guideOpen=function(id){var r=go0.apply(this,arguments);try{var w=$('gcard'),c=w&&w.querySelector('.gin');
+      if(id==='2-2'&&c&&!c.querySelector('.u171new')){var p=el('p','gtip u171new','📌 '+L(NOTE22));var ol=c.querySelector('.gdo');c.insertBefore(p,ol||c.children[1]||null);}}catch(e){}return r;};}
+  if(typeof storyEnter==='function'){var se0=storyEnter;storyEnter=function(id){var r=se0.apply(this,arguments);try{if(id==='2-2'&&!UI171.seen22&&st.story&&st.story.cur==='2-2'&&!(st.story.done&&st.story.done['2-2'])){UI171.seen22=1;if(typeof emsg==='function')emsg(L(NOTE22));}}catch(e){}return r;};}
+  css.push('#gcard .u171new{border-color:rgba(255,208,96,.5);background:rgba(255,208,96,.08)}');
+
+  /* ---- 3 おすすめチームの説明：1章を遊んでいない人にも分かる文に ---- */
+  if(typeof CH158!=='undefined'&&typeof CH158.opts==='function'){var op1=CH158.opts;CH158.opts=function(){var o=op1.apply(this,arguments);try{
+      var ch1=!!(st.story&&st.story.done&&st.story.done['1-6']),old=L('チップを組んだことがない人向け（手順は1章と同じ）');
+      if(!ch1&&o&&o.forEach)o.forEach(function(x){if(x&&x.rec&&x.d===old)x.d=L('チップを組んだことがない人向け（よける・撃つ・近づく の手順入り）');});}catch(e){}return o;};}
+
+  /* ---- 4a 体験版のメニューに挑戦状の入口 ---- */
+  if(typeof trPanel==='function'&&typeof trOpt==='function'){var tp1=trPanel;trPanel=function(){var r=tp1.apply(this,arguments);try{var c=$('tr-panel');if(c&&!$('u171-ch')){
+      var b=trOpt('u171-ch','✉',L('挑戦状（友だちと送り合う）'),L('自分のチームで挑戦状を作って送る・もらった挑戦状を受ける'),function(){edSnd('pick');duelNudge(false);if(storyOn())storyLeave(true);vsOpen('ch');renderEdit();});
+      var d=$('dn-go');if(d&&d.parentNode===c)c.insertBefore(b,d.nextSibling);else c.appendChild(b);}}catch(e){}return r;};}
+
+  /* ---- 4b 戦闘の上の「狙い」と「おまかせ」の札が重ならないように ---- */
+  function noPar(t){var s=String(t||''),k=0;while(/（[^（）]*）/.test(s)&&k++<5)s=s.replace(/（[^（）]*）/g,'');return s;}
+  function textRect(e){try{var r=document.createRange();r.selectNodeContents(e);var l=r.getClientRects(),o=null;[].forEach.call(l,function(q){if(!q.width)return;o=o?{left:Math.min(o.left,q.left),right:Math.max(o.right,q.right),top:Math.min(o.top,q.top),bottom:Math.max(o.bottom,q.bottom)}:{left:q.left,right:q.right,top:q.top,bottom:q.bottom};});return o;}catch(x){return null;}}
+  function camFix(){var e=$('camlbl'),c=$('clock');if(!e||!c)return;
+    if(e.style.display!=='none'&&e.textContent){var t=noPar(e.textContent);if(t!==e.textContent)e.textContent=t;}
+    e.classList.remove('u171low');e.style.top='';if(!inBattle||e.style.display==='none'||!e.textContent)return;
+    var a=e.getBoundingClientRect(),b=textRect(c),bx=c.getBoundingClientRect();if(!b||!a.width)return;
+    if(a.left<b.right+8&&a.right>b.left-8&&a.top<b.bottom+2&&a.bottom>b.top-2){var p=e.offsetParent,pr=p?p.getBoundingClientRect():{top:0};e.style.top=Math.round(bx.bottom-pr.top+4)+'px';e.classList.add('u171low');}}
+  UI171.camFix=camFix;
+  if(typeof camLbl==='function'){var cl0=camLbl;camLbl=function(){var r=cl0.apply(this,arguments);try{camFix();}catch(e){}return r;};}
+
+  /* ---- 4c 優先を上げる・下げる の説明 ---- */
+  var PRIO='上から順に見て、命令を出した最初のプロトコルが動きます（出さなければ次へ）。▲ で上げると先に見ます';
+  function prioFix(){var r=document.querySelector('#chiped .gprio');if(!r)return;
+    [].forEach.call(r.querySelectorAll('button'),function(b){if(!b.dataset.u171){b.dataset.u171=1;b.title=L(PRIO);}});
+    var n=r.nextElementSibling;if(!(n&&n.classList.contains('u171prio'))){var p=el('p','hint u171prio',L(PRIO));r.parentNode.insertBefore(p,r.nextSibling);}}
+  if(typeof renderEdit==='function'){var re2=renderEdit;renderEdit=function(){var r=re2.apply(this,arguments);try{prioFix();}catch(e){}return r;};}
+  css.push('#chiped .u171prio{margin:2px 0 6px;font-size:12px;line-height:1.45}');
+
+  var s=document.createElement('style');s.id='u171css';s.textContent=css.join('\n');document.head.appendChild(s);
 })();
 })();
 </script>
