@@ -1945,7 +1945,7 @@ body.pc:not(.pgall).pg-robo #motions{display:grid;grid-template-columns:repeat(6
 <div id="shell">
 <aside id="side" aria-label="メニュー" data-l-aria>
   <div class="brand"><button id="navtog" data-nav="toggle" title="メニューを開く・たたむ" data-l-title aria-label="メニューを開く・たたむ" data-l-aria aria-expanded="true"><i></i><i></i><i></i></button>
-    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.162（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
+    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.163（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
   <nav id="pages" aria-label="ページ" data-l-aria>
     <button data-nav="story" id="nav-story" class="stog" title="ストーリー中と自由に組むを切りかえる" data-l-title><i data-ni="story"></i><span>ストーリー</span></button>
     <button data-pg="story" id="nav-stlist" class="sub" title="ストーリーの面の一覧：面を選んで始める" data-l-title><i data-ni="list"></i><span data-l>面を選ぶ</span></button>
@@ -21876,6 +21876,7 @@ function rescueSkip(id){var sy=st.story,i=storyIdx(id),s=R.storyStage(id),nx=R.S
  *   いちばん上の版が、画面の上の版の表示（page.html の「試作 vX」）と同じになるようにする（build.js が確かめる）
  * 見た版は端末に保存（localStorage の robo_seen_ver）。自動のテスト（Playwright など navigator.webdriver のとき）は自動で出さない（ほかの画面の確かめのじゃまをしないため） */
 var CHANGES=[
+{v:'v0.163',d:'2026-12-11',l:['章のおわりに「請負の順位表」：あなたの会社（ドッグイヤー・ワークス）が陣営の中で順位を上げていきます。見本チームがある陣営は「⚔ 対戦」でそのまま戦えます']},
 {v:'v0.162',d:'2026-12-11',l:['1章をクリアすると、キットから挑戦状が届きます。1回戦ってみると、友だちにも挑戦状を送れることが分かります（「あとで」なら対戦の「✉ 挑戦状」に残ります）','試合の始まりに短い「出撃」の演出（クリックで飛ばせる。設定の「画面・カメラ」で あり／短く／なし）','ストーリーの面の始めに、立会いAIの「盤面を封印します」']},
 {v:'v0.161',d:'2026-12-11',l:['挑戦状の「📤 共有」が反応しないことがあったのを直しました：共有が使えない画面では、文をコピーしてお知らせします']},
 {v:'v0.160',d:'2026-12-11',l:['挑戦状にリンクが付きました：リンクを押すと体験版（sueno-office.github.io/metapro-play）が開いて、すぐ挑戦状の相手と対戦できます。X にもリンクごと投稿できます']},
@@ -33732,6 +33733,137 @@ var SH161={on:!/[?&]share161=0/.test(location.search)};
     try{navigator.share(data).then(function(){done=true;clearTimeout(tm);say(L('共有しました'));},function(err){if(done)return;done=true;clearTimeout(tm);if(err&&err.name==='AbortError')return;fallback();});}
     catch(err){done=true;clearTimeout(tm);fallback();}
   },true);
+})();
+
+/* ---- v0.163 作業（team/v163a）章の合間の「請負の順位表」（チケット：設定の煮詰め 12/10 ③）。つまみ RK163（URL ?rank163=0 で off＝v0.162 と同じ） ----
+ *  ねらい：主人公の小さな請負会社（ドッグイヤー・ワークス）が、ほかの陣営の中で何位か。章を進むごとに上がっていくのが見える。
+ *  いつ出すか（その章で1回だけ。印は st.story.seen の rk163_1〜rk163_4。ストーリーの★・進みには入らない）
+ *    1章：章クリアの窓（46b_ch1rew.js の chClearShow）を閉じたあと → 順位表 →（1章のあとに届く挑戦状 7t_firstch162.js の小窓）→ いつもの案内。体験版も同じ
+ *         ※このファイルは 7t_firstch162.js より前に読む（名前 7t0_）。FC162 の包みが外側になるので、閉じたあとの順番は「順位表 → 挑戦状」になる
+ *    2〜4章：章クリアの窓はないので、章のおわりの会話（46_story.js の storyNext の talk(T.outro[ch])）を閉じたあと
+ *  中身：その章までに出てきた陣営だけを順位の順に並べる（RK163.F・RK163.CH）。順位の数字は演出（ほかのチームは省いて、数字だけ飛ぶ）。
+ *    自分の行は前の順位から始まり、少し待ってから新しい順位の位置へ動く（数字も数え上げ）。動きを減らす設定のときは動かさない
+ *  閉じ方：「次へ ▶」・窓のどこかを押す・Enter・Esc（いつでも飛ばせる）
+ *  対戦への入口：陣営に 3対3 の見本チーム（お試し戦 R.DUELS）を割り当てた行は「⚔ 対戦」→ その面を選んで対戦のページ（実戦）へ。
+ *    体験版で遊べない面は「🔒 製品版で」（押せない）。
+ *    1章で押したときは、あとの流れ（挑戦状の小窓・いつもの案内）を出さない。届いた挑戦状は対戦の「✉ 挑戦状」のタブに残す（fc162 の印を付ける）
+ *  陣営のマーク：絵の素材がまだないので、色・形・1文字で描く。描くのは rk163Mark だけ（F[id].img に画像の場所を入れると、その画像に差しかわる）
+ *  自動テスト（URL に ?dbg・navigator.webdriver）では出さない。?rank163=1 で、そのときも出す（tools/ui_rank163.py）
+ *  元のファイルは変えない
+ */
+var RK163={on:!/[?&]rank163=0(&|$)/.test(typeof location!=='undefined'?location.search||'':''),
+  force:/[?&]rank163=1(&|$)/.test(typeof location!=='undefined'?location.search||'':''),
+  // 陣営：名前・ひとこと（ストーリーに出てくる事実だけ）・マーク（色 c・形 sh・1文字 t。img があれば画像）・3対3 の見本（お試し戦の面）
+  F:{
+    dw:{n:'ドッグイヤー・ワークス',d:'うちの会社。社長とキットとあなた',c:'#f2c230',sh:'ear',t:'ド',me:1},
+    mine:{n:'鉱山連合',d:'紫の砲撃機アンヴィルの持ち主',c:'#9467d6',sh:'hex',t:'鉱',duel:'D8'},
+    tonari:{n:'隣町の請負屋',d:'練習相手をよこす近所の同業',c:'#4fb07a',sh:'circle',t:'隣',duel:'D4'},
+    leo:{n:'レオ',d:'赤のダート乗り。杯で組んだ相棒',c:'#d8504a',sh:'shield',t:'レ'},
+    kite:{n:'レッドカイト',d:'灰色の名無し。選手名の届けなし',c:'#b8343c',sh:'kite',t:'カ',duel:'D6'},
+    blank:{n:'ブランク',d:'塗装も番号もない。登録なし',c:'#7b8494',sh:'blank',t:'？'}},
+  // 章ごと：前（a）とあと（b）の順位。0＝初登録（まだ順位なし）・-1＝登録なし（順位の外）。並びは順位の順（登録なしは下）
+  CH:{
+    1:{a:{mine:3,tonari:18,dw:0},b:{mine:3,tonari:18,dw:37}},
+    2:{a:{mine:3,tonari:18,dw:37},b:{mine:3,dw:17,tonari:19}},
+    3:{a:{kite:1,mine:3,leo:6,dw:17,tonari:19},b:{kite:1,mine:3,dw:5,leo:7,tonari:19}},
+    4:{a:{kite:1,mine:3,dw:5,leo:7,tonari:19,blank:-1},b:{kite:1,dw:2,mine:4,leo:7,tonari:19,blank:-1}}},
+  T:{wait:700,move:900}};
+// 陣営のマーク（ここだけで描く）。id＝陣営、px＝大きさ。返すもの：要素（svg か img）
+function rk163Mark(id,px){var f=RK163.F[id]||RK163.F.blank;px=px||32;
+  if(f.img){var im=document.createElement('img');im.src=f.img;im.alt=L(f.n);im.width=px;im.height=px;im.className='rkmk';return im;}
+  var NS='http://www.w3.org/2000/svg',s=document.createElementNS(NS,'svg');s.setAttribute('viewBox','0 0 40 40');s.setAttribute('width',px);s.setAttribute('height',px);s.setAttribute('class','rkmk');s.setAttribute('role','img');s.setAttribute('aria-label',L(f.n));
+  function add(tag,at){var e=document.createElementNS(NS,tag);for(var k in at)e.setAttribute(k,at[k]);s.appendChild(e);return e;}
+  var P={ear:'M5 5H27L35 13V35H5Z',hex:'M20 3L35 11.5V28.5L20 37L5 28.5V11.5Z',shield:'M6 5H34V19C34 28 27 34 20 37C13 34 6 28 6 19Z',kite:'M20 2L34 16L20 38L6 16Z'},
+    at={fill:f.c,stroke:'rgba(0,0,0,.55)','stroke-width':1.5};
+  if(f.sh==='circle'){at.cx=20;at.cy=20;at.r=16;add('circle',at);}
+  else if(f.sh==='blank'){add('circle',{cx:20,cy:20,r:15,fill:'#202733',stroke:f.c,'stroke-width':2,'stroke-dasharray':'4 3'});}
+  else{at.d=P[f.sh]||P.hex;add('path',at);if(f.sh==='ear')add('path',{d:'M27 5V13H35Z',fill:'rgba(0,0,0,.28)'});}
+  var t=add('text',{x:20,y:f.sh==='kite'?19:21,'text-anchor':'middle','dominant-baseline':'central','font-size':f.sh==='kite'?14:17,'font-weight':800,fill:f.sh==='blank'?'#c8cfdb':'#10141c'});t.textContent=f.t;
+  return s;}
+(function(){if(!RK163.on||typeof chClearShow!=='function')return;
+  function auto(){try{return /[?&]dbg(&|=|$)/.test(location.search)||!!navigator.webdriver;}catch(e){return false;}}
+  if(auto()&&!RK163.force)return;
+  function sy(){return st.story||(st.story={seen:{}});}
+  function seen(k){var s=sy();return !!(s.seen&&s.seen[k]);}
+  function mark(k){var s=sy();if(!s.seen)s.seen={};if(s.seen[k])return;s.seen[k]=1;try{save();}catch(e){}}
+  function red(){try{return matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}}
+  function rkTxt(v){return v>0?L('{n}位',{n:v}):v===0?L('初登録'):L('登録なし');}
+  function order(o){return Object.keys(o).sort(function(x,y){var a=o[x],b=o[y];a=a>0?a:a===0?900:999;b=b>0?b:b===0?900:999;return a-b;});}
+  function duelBtn(id,fin){var f=RK163.F[id],d=f.duel&&typeof duelOf==='function'?duelOf(f.duel):null;if(!d)return null;
+    var lock=typeof duelLock==='function'&&duelLock(d),b=el('button','btn rkgo');b.type='button';b.dataset.duel=d.id;
+    b.textContent=lock?L('🔒 製品版で'):L('⚔ 対戦');b.title=L('この陣営と対戦（実戦へ）：{n}',{n:L(d.name)});if(lock){b.disabled=true;b.title=L('製品版で遊べます');}
+    else b.onclick=function(e){e.stopPropagation();edSnd('pick');fin(d.id);};return b;}
+  function toastOn(){var e=$('achtoast');return !!(e&&e.className!=='hide')||(typeof ACHQ!=='undefined'&&ACHQ.length>0);}
+  function closeW(){var w=$('rk163');if(w){if(w._stop)w._stop();w.remove();}}
+
+  /* ---- 順位表の窓。ch＝章、done＝閉じたあと（いつもの流れ）、go＝対戦へ行くとき ---- */
+  function show(ch,done,go,n){var C=RK163.CH[ch];if(!C){if(done)done();return;}n=n|0;
+    if(n<32&&toastOn()){setTimeout(function(){show(ch,done,go,n+1);},250);return;}/* 実績のお知らせが消えてから（重ならないように。長くても 8秒） */
+    closeW();mark('rk163_'+ch);
+    var T0=R.storyText(),cn=(T0.ch[ch]&&T0.ch[ch].name)||'',w=el('div');w.id='rk163';w.setAttribute('role','dialog');w.setAttribute('aria-label',L('請負の順位表'));
+    var c=el('div','in');w.appendChild(c);var hd=el('div','rkh');hd.appendChild(el('b',null,L('請負の順位表')));hd.appendChild(el('small',null,L('{c} のあと・これまでに出会った陣営',{c:cn})));c.appendChild(hd);
+    var ls=el('div','rkl');ls.id='rk163l';c.appendChild(ls);
+    var tms=[],fin=false,rows={};
+    function finish(nx){if(fin)return;fin=true;tms.forEach(clearTimeout);closeW();if(nx)nx();}
+    function next(){edSnd('pick');finish(done);}
+    function toDuel(id){finish(function(){if(go)go();else if(done)done();if(duelPick(id,true)){try{save();}catch(e){}vsOpen('duel');renderEdit();}});}
+    function row(id){var f=RK163.F[id],r=el('div','rkr'+(f.me?' me':''));r.dataset.id=id;r.appendChild(rk163Mark(id,34));
+      var no=el('div','rkn');r.appendChild(no);var t=el('div','rkt');t.appendChild(el('b',null,L(f.n)));t.appendChild(el('small',null,L(f.d)));r.appendChild(t);
+      var up=el('i','rku');r.appendChild(up);var b=duelBtn(id,toDuel);if(b)r.appendChild(b);else r.appendChild(el('span','rkgo0'));rows[id]={r:r,no:no,up:up};return r;}
+    function set(o){order(o).forEach(function(id){var x=rows[id]||{};if(!x.r)ls.appendChild(row(id));else ls.appendChild(x.r);rows[id].no.textContent=rkTxt(o[id]);});}
+    set(C.a);
+    var a=C.a.dw,b=C.b.dw,me=el('p','rkm');me.id='rk163me';c.appendChild(me);
+    function meTxt(done2){me.textContent='';me.appendChild(rk163Mark('dw',18));me.appendChild(document.createTextNode(' '+L('ドッグイヤー・ワークス')+'　'+(done2?(a>0?L('{a} → {b}（{d}つ上がった）',{a:rkTxt(a),b:rkTxt(b),d:a-b}):L('初登録で {b}',{b:rkTxt(b)})):L('この章の仕事を数えています…'))));}
+    meTxt(false);
+    var bb=el('div','rkb');bb.appendChild(el('small','hint',L('⚔：その陣営の見本チームと 3対3（お試し戦）。どこかを押すと閉じます')));
+    var ok=el('button','btn go2',L('次へ ▶'));ok.id='rk163ok';ok.type='button';bb.appendChild(ok);c.appendChild(bb);
+    ok.onclick=function(e){e.stopPropagation();next();};w.onclick=function(e){if(e.target.closest&&e.target.closest('.rkgo'))return;next();};
+    w.addEventListener('keydown',function(e){if(e.key==='Escape'||e.key==='Enter'){e.preventDefault();e.stopPropagation();next();}});
+    document.body.appendChild(w);try{ok.focus();}catch(e){}
+    // 上がる：前の位置を覚える → 新しい順に並べかえ → 前の位置から動かす（FLIP）。数字は数え上げ
+    function rise(){if(fin)return;var y0={};Object.keys(rows).forEach(function(id){y0[id]=rows[id].r.getBoundingClientRect().top;});
+      set(C.b);var mv=!red();
+      Object.keys(rows).forEach(function(id){var x=rows[id],dy=y0[id]-x.r.getBoundingClientRect().top;
+        if(mv&&dy&&x.r.animate)x.r.animate([{transform:'translateY('+dy+'px)'},{transform:'none'}],{duration:RK163.T.move,easing:'cubic-bezier(.3,.7,.2,1)'});});
+      var me2=rows.dw;if(me2){me2.r.classList.add('lit');if(a>0&&b>0&&a!==b){me2.up.textContent='▲'+(a-b);}else if(a===0)me2.up.textContent='NEW';
+        if(mv&&a>0&&b>0){var t0=performance.now();(function cnt(){if(fin)return;var k=Math.min(1,(performance.now()-t0)/RK163.T.move);me2.no.textContent=rkTxt(Math.round(a+(b-a)*k));if(k<1)requestAnimationFrame(cnt);})();}}
+      meTxt(true);
+      try{audio();if(AC&&st.snd)[523,659,784,1047].forEach(function(f,k){tone(f,f,.12,'triangle',.07,k*.09,0,0);});}catch(e){}}
+    if(red())rise();else tms.push(setTimeout(rise,RK163.T.wait));
+    return w;}
+
+  // 1章：章クリアの窓を閉じたあと（FC162 の小窓より前）
+  var cc0=chClearShow;chClearShow=function(ch,done){var a=arguments;
+    if(RK163.CH[ch]&&!seen('rk163_'+ch)){a=[].slice.call(arguments);a[1]=function(){show(ch,done,function(){
+      /* 対戦へ行くときは、あとの流れ（挑戦状の小窓・いつもの案内）を出さない。届いた挑戦状はタブに残す。案内の「出している最中」の印を戻す */
+      try{if(typeof FC162!=='undefined'&&FC162.on)mark('fc162');}catch(e){}try{duelNudge._cc=0;duelNudge._tr=0;}catch(e){}});};}
+    return cc0.apply(this,a);};
+  // 2〜4章：章のおわりの会話を閉じたあと。会話が無い章（4章）もあるので、storyNext で「章の最後の面に勝った」を覚えて（pend）、次の talk の閉じたあとに出す
+  var pend=0,pendT=0;function pendSet(){pendT=Date.now();try{if(!RP||!RP.story||!S||!S.over||S.winner!==0)return;var s0=R.storyStage(RP.story),i=R.STORY.stages.indexOf(s0),nx=R.STORY.stages[i+1];
+    if(s0&&(!nx||nx.ch!==s0.ch)&&RK163.CH[s0.ch]&&s0.ch>1&&!seen('rk163_'+s0.ch))pend=s0.ch;}catch(e){}}
+  if(typeof storyNext==='function'){var sn0=storyNext;storyNext=function(){pendSet();var r=sn0.apply(this,arguments);if(!r)pend=0;return r;};}
+  var tk0=talk;talk=function(lines,done){var a=arguments,ch=Date.now()-pendT<120000?pend:0;
+    try{var O=R.storyText().outro||{};if(ch&&(lines===O[ch]||!lines||!lines.length)&&st.story&&st.story.seen&&st.story.seen['out'+ch]&&!seen('rk163_'+ch)){pend=0;a=[lines,function(){show(ch,done,null);}];}}catch(e){}
+    return tk0.apply(this,a);};
+
+  /* ---- 見た目 ---- */
+  var s=el('style');s.id='rk163css';s.textContent='#rk163{position:fixed;inset:0;z-index:320;background:rgba(6,9,14,.78);display:flex;align-items:center;justify-content:center;padding:12px}'+
+    '#rk163 .in{background:linear-gradient(160deg,#18202c,#10151d);border:1px solid #3a4a62;border-radius:14px;box-shadow:0 0 40px rgba(240,190,60,.14);width:100%;max-width:620px;padding:14px 18px 14px;box-sizing:border-box}'+
+    '#rk163 .rkh{display:flex;align-items:baseline;gap:12px;padding-bottom:8px;border-bottom:1px solid #2c3a50;margin-bottom:10px}#rk163 .rkh b{font-size:22px;color:#ffd35a;letter-spacing:.06em}#rk163 .rkh small{color:#9aa7ba;font-size:13px}'+
+    '#rk163 .rkl{display:flex;flex-direction:column;gap:6px}'+
+    '#rk163 .rkr{display:flex;align-items:center;gap:12px;padding:6px 10px;border:1px solid #263247;border-radius:10px;background:#141b27;position:relative}'+
+    '#rk163 .rkr.me{border-color:#8a7330;background:#1d1d18}#rk163 .rkr.me.lit{border-color:#ffd35a;box-shadow:0 0 0 1px #ffd35a,0 0 18px rgba(255,210,90,.35)}'+
+    '#rk163 .rkmk{flex:0 0 auto;display:block}'+
+    '#rk163 .rkn{flex:0 0 64px;font-size:20px;font-weight:800;color:#e8edf5;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}#rk163 .rkr.me .rkn{color:#ffd35a}'+
+    '#rk163 .rkt{flex:1 1 auto;min-width:0}#rk163 .rkt b{display:block;font-size:15px;color:#e8edf5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#rk163 .rkt small{display:block;font-size:12px;color:#9aa7ba;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+    '#rk163 .rku{flex:0 0 44px;font-style:normal;font-weight:800;color:#7ee08a;font-size:14px;text-align:center}'+
+    '#rk163 .rkgo,#rk163 .rkgo0{flex:0 0 104px;width:104px;margin:0;padding:6px 0;font-size:13px;white-space:nowrap}#rk163 .rkgo:disabled{opacity:.55;cursor:default}'+
+    '#rk163 .rkm{margin:10px 0 0;font-size:15px;color:#ffd35a;font-weight:700;display:flex;align-items:center;gap:4px}#rk163 .rkm .rkmk{display:inline-block}'+
+    '#rk163 .rkb{display:flex;align-items:center;gap:12px;margin-top:10px}#rk163 .rkb small{flex:1;min-width:0;color:#8f9bb0;font-size:12px}#rk163 .rkb .btn{width:auto;flex:0 0 auto;margin:0;padding:10px 26px;font-size:16px}';
+  document.head.appendChild(s);
+
+  /* ---- 確認用（自動テスト） ---- */
+  window.__rk163={show:show,pend:function(ch){pend=ch;pendT=Date.now();},state:function(){var o={};[1,2,3,4].forEach(function(k){o[k]=seen('rk163_'+k);});return o;}};
 })();
 
 /* ---- v0.162 作業（team/v162a）1章のあとに届く挑戦状（チケット：はじめての人を対戦・挑戦状へ）。つまみ FC162（URL ?firstch162=0 で off＝v0.161 と同じ） ----
