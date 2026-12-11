@@ -1945,7 +1945,7 @@ body.pc:not(.pgall).pg-robo #motions{display:grid;grid-template-columns:repeat(6
 <div id="shell">
 <aside id="side" aria-label="メニュー" data-l-aria>
   <div class="brand"><button id="navtog" data-nav="toggle" title="メニューを開く・たたむ" data-l-title aria-label="メニューを開く・たたむ" data-l-aria aria-expanded="true"><i></i><i></i><i></i></button>
-    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.168（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
+    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.169（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
   <nav id="pages" aria-label="ページ" data-l-aria>
     <button data-nav="story" id="nav-story" class="stog" title="ストーリー中と自由に組むを切りかえる" data-l-title><i data-ni="story"></i><span>ストーリー</span></button>
     <button data-pg="story" id="nav-stlist" class="sub" title="ストーリーの面の一覧：面を選んで始める" data-l-title><i data-ni="list"></i><span data-l>面を選ぶ</span></button>
@@ -21933,6 +21933,7 @@ function rescueSkip(id){var sy=st.story,i=storyIdx(id),s=R.storyStage(id),nx=R.S
  *   いちばん上の版が、画面の上の版の表示（page.html の「試作 vX」）と同じになるようにする（build.js が確かめる）
  * 見た版は端末に保存（localStorage の robo_seen_ver）。自動のテスト（Playwright など navigator.webdriver のとき）は自動で出さない（ほかの画面の確かめのじゃまをしないため） */
 var CHANGES=[
+{v:'v0.169',d:'2026-12-11',l:['挑戦状は、ストーリーで作った自分の盤面でも受けられるようになりました（いちばん上に出ます）。おすすめチームで受けたときは「おすすめで勝った」と分かるようにしました','負けたあとの「直す所を見る」で、戦った盤面を開いてそのチップを光らせ、直したら同じ挑戦状にもう1回挑めます','実戦のヒントを、あなたの今の盤面の数字に合わせて出すようにしました（「いま 150 → 450」など）','会話の1ページ目が飛ばされることがあったのを直しました']},
 {v:'v0.168',d:'2026-12-11',l:['4-3 の始めに、塗装も番号もない「ブランク」がずらりと並ぶ場面（押すと飛ばせます）','英語表示の人名・陣営名・機体名を設定事典の英語名に（Kit・Holt・Dog-Ear Works・Chick など）']},
 {v:'v0.167',d:'2026-12-11',l:['4-6 の最終決戦で、鉱山連合のガント親方がアンヴィルを貸してくれます（味方として一緒に戦う。中は直せません）','英語表示で日本語のまま出ていた画面の言葉（挑戦状・順位表・決め手・設定・メモなど）を英語にしました']},
 {v:'v0.166',d:'2026-12-11',l:['設定の窓が英語表示でスクロールしていたのを直しました（「その他」を横に並べ、入りきらないときは行を詰めます）']},
@@ -33518,7 +33519,7 @@ function ch158RecTeam(r){return r.m.map(function(x,k){var t=null;(R.TEMPLATES||[
     '#ttl .trow .tch158{flex:1.45;font-size:16px;white-space:nowrap}#ttl .trow:has(.tch158) .tbtn:not(.tch158){font-size:16px}';
   document.head.appendChild(s);
 
-  CH158.open=open;CH158.make=openMake;/* v0.162：ほかのファイルから挑戦状の窓・作る窓を開く（7t_firstch162.js） */
+  CH158.open=open;CH158.make=openMake;/* v0.162：ほかのファイルから挑戦状の窓・作る窓を開く（7t_firstch162.js） */CH158.start=start;/* v0.169：選んだチームで試合を始める（7z5_chfix169.js の「直した盤面で挑戦状にもう1回」） */
   /* ---- 確認用（自動テスト） ---- */
   window.__ch158={open:openPaste,make:openMake,read:function(t){return cardRead(pick(t)).then(function(c){if(c){open(c,'test');return true;}return false;});},
     state:function(){return {cur:CH158.cur?{name:CH158.cur.name,user:CH158.cur.user,lock:CH158.cur.lock,n:CH158.cur.team.length}:null,my:CH158.my?CH158.my.id:'',armed:CH158.armed,pick:CH158.pick};},
@@ -33769,6 +33770,128 @@ function clBtn(){var box=$('rgb-sh');if(!box)return;var b=$('rclip');
   '#cl158bar.hide{display:none}#cl158bar .clt{flex:1 1 260px;min-width:0}#cl158bar .clq{display:block;flex:1 1 100%;order:3;height:5px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}#cl158bar .clp{display:block;height:100%;width:0;background:#4cc3ff;transition:width .2s}',
   '#cl158bar .btn{width:auto;margin:0;padding:4px 12px;font-size:12px;flex:0 0 auto}'
 ].join('\n');document.head.appendChild(s);})();
+
+/* ---- v0.169 作業（team/v169b・チケット MP-304「ブラインド v0.168：ヒントと盤面の食い違い」）。つまみ HT169・URL ?hint169=0 で off（＝v0.168 と同じ） ----
+ *  知識なしの担当のブラインド（12/11）で見つかった5つ。元のファイルは変えず、外から包む。
+ *  1 実戦1（お試し戦 D1）の一言ガイドが、いまの1章の盤面と合わない：
+ *     65e・67v の TRIAL_HINT.D1 は、前の1章（1-6 の答え＝回避・攻撃・接近 280・「敵300」→ヒヨコパンチ）向けの決まった文。
+ *     v0.144 からの1章は 1-6 の答えが「回避 → 攻撃（3発）→ 接近 150」の3枚で、ヒヨコパンチも「敵300」もない。
+ *     → 文と「いま X → 目標 Y」の表（TW130.D1）を、プレイヤーの盤面から作る。数字は「いま 150→450」、無いチップは「置く」。
+ *        ヒヨコパンチ（自分の型）とその手前の「敵」は、盤面にあるときだけ出す（前の形の盤面＝ui_trial133 の答えでは今までどおり3つ）。
+ *     いまの 1-6 の答えでの勝率（/tmp で測った。D1・乱数の種 40戦×2）：そのまま 0／0％・接近 450 49／54 前後・接近 600 33／53・接近 280 48／39・
+ *       接近 450＋「敵150→格闘」を足す 50／56（足しても差がないので、型は「置く」ように言わない）。目標 450（450〜600）は前のまま
+ *  2 1-4「ぎりぎりまで引きつけて跳ぶ」と 2-1・負けの「直し方」の「弾の位置を広げて早めに跳ぶ」が逆に見える：
+ *     どちらも長距離キャノン。1-4 の砲台は近くから 45 フレームおき、2-1 の奥の砲台は遠くから 30 フレームおき（間をあけずに続けて撃つ）。
+ *     → 2-1 の★3 の文と、負けの「直し方」（弾の位置を広げる）に「相手が○○だから、今度は早めに」を1文足す
+ *  3 ★3 のために直した数字（1-1 の3発・1-3 の接近 250・1-4 の弾の位置 90）を、次の面でキットが戻す：
+ *     意図どおり（46k の c1RegChip・46ka・69zzu。★3 の形を次の面に持ちこむと、次の面の★の差が崩れる。例：接近 100 だと 1-3 の★3 が取れない）。
+ *     → 戻す数字は変えない。キットの一言のあとに「★3 はそのまま・数字は相手ごとにちがうから、次は基本の形から」を1行足す。
+ *        1-4 の弾の位置（90 → 160）は今まで黙って戻していたので、キットの一言を足す
+ *  4 2-2 のパレットに「ほかの条件と『思考』は、製品版で使えます」とあるのに、「自分の状態」「乱数」「思考」が並んでいる：
+ *     並んでいるチップは体験版でも使える（物語で出したもの）。文が「思考」をまるごと製品版と言っていたのが食い違い。
+ *     → 文を「🔒 ここに出ていない条件（耐久・敵のようす・味方など）は製品版で。出ているチップは体験版でも使えます」に（体験版だけ）
+ *  5 会話の1ページ目が飛ばされる（1-2・1-4 で 2/2 から始まった）：
+ *     キットの一言（1/1「閉じる」）を押して閉じると、同じクリックの中で次の面の会話が開く（talkEnd → 次の面へ → talk）。
+ *     BL157（7m）は「次の会話が始まっていれば押せる」ので、すばやい2回目のクリック（ダブルクリック・連打）が新しい会話の 1/2 を送ってしまう。
+ *     → 会話をクリックで閉じてから 450ms 以内に開いた会話は、開いてから 450ms のあいだのクリック・キーの連続入力で送らない
+ *  確かめ：tools/ui_hint169.py（dist/friend.html・3サイズ）
+ * ---- */
+var HT169={on:!/[?&]hint169=0(&|$)/.test(typeof location!=='undefined'?location.search||'':''),gap:450,closeAt:0,openAt:0,guard:0,swallow:0};
+(function(){if(!HT169.on)return;
+  function now(){return typeof performance!=='undefined'?performance.now():Date.now();}
+  function cl(o){return JSON.parse(JSON.stringify(o));}
+  var EN={
+    '「接近」の中の「敵の位置」の距離 いま {a}→{b} に（{b}〜{c}。遠めで止まって撃ち合う）':'In "Approach", change the "Enemy position" distance: now {a}→{b} ({b}–{c}. Stop farther away and trade shots)',
+    'パレットの「プロトコル」から「接近」を置いて、中の「敵の位置」の距離を {b} に（{b}〜{c}）':'Place "Approach" from the "Protocols" palette and set its "Enemy position" distance to {b} ({b}–{c})',
+    '「攻撃」の中の「射撃」の撃つ数 いま {a}発→3発 に':'In "Attack", change the "Shoot" count: now {a}→3 shots',
+    'パレットの「プロトコル」から「攻撃」を置いて、中の「射撃」の撃つ数を 3発 に':'Place "Attack" from the "Protocols" palette and set its "Shoot" count to 3',
+    '盤面の「{k}」の手前の「敵」のチップの距離 いま {a}→150 に':'On the board, the "Enemy" chip before "{k}": now {a}→150',
+    '{n}つ直します。':'{n} fixes. ',
+    '一言ガイドの直しは入っています（接近 {a}・撃つ数 {n}発）。相手の動きで勝ち負けが分かれるので、もう1戦してみよう':'The fixes from the tip are in (Approach {a}, {n} shots). Results vary with the opponent\'s moves, so try another battle',
+    'パレットの「接近」を置く':'Place "Approach" from the palette',
+    'パレットの「攻撃」を置く':'Place "Attack" from the palette',
+    '盤面の「{k}」の手前の「敵」のチップの距離':'On the board, the distance of the "Enemy" chip before "{k}"',
+    '1-4 の砲台は近くから間をあけて撃つので、ぎりぎりまで引きつけました。奥の砲台は遠くから間をあけずに撃ってくるので、今度は早めに跳びます':'In 1-4 the turret fired from close range with gaps, so you waited until the last moment. The far turret fires from a distance without pause, so this time jump early',
+    '（1-4 のように、ゆっくり撃つ相手はぎりぎりまで引きつけるのが合います。この相手は弾をたくさん当ててくるので、今度は早めに）':'(Waiting until the last moment suits slow shooters like in 1-4. This opponent lands many shots, so jump earlier this time)',
+    '「回避」の「弾の位置」は 160 に戻しとくね。{a} は、さっきの砲台に合わせた数字だから':'I\'m putting the "Bullet position" in "Dodge" back to 160. {a} was tuned for that last turret',
+    '★3 はそのまま残るよ。合う数字は相手ごとにちがうから、次の面は基本の形から始めて、また相手に合わせて直してね':'Your ★3 stays. The right numbers change with each opponent, so the next stage starts from the basic form — tune it again for that opponent',
+    '🔒 ここに出ていない条件（耐久・敵のようす・味方など）は、製品版で使えます。出ているチップは体験版でも使えます':'🔒 Conditions not shown here (durability, enemy state, allies, etc.) are in the full version. Every chip shown here works in the demo'};
+  try{if(typeof LT!=='undefined'&&LT.en)for(var k in EN)if(!Object.prototype.hasOwnProperty.call(LT.en,k))LT.en[k]=EN[k];}catch(e){}
+
+  /* ---- 1：実戦1（D1）の一言ガイドを、いまの盤面から ---- */
+  var AP={v:450,lo:450,hi:600},STD=['回避','攻撃','接近'];
+  function isG(c,f,nm){return !!(c&&c.k==='g'&&R.isMy(c)&&(c.f===f||c.nm===nm));}
+  function inner(c){return c&&c.b&&c.b.cells||[];}
+  function findTop(p,f){var r=null;(p&&p.cells||[]).forEach(function(c,i){if(!r&&c&&c.k==='g'&&R.isMy(c)&&(c.f===f||c.nm===f))r={i:i,ch:c};});return r;}
+  function apr(p){var r=null;(p&&p.cells||[]).forEach(function(c,i){if(!r&&isG(c,'apr','接近'))r={i:i,ch:c};});return r;}
+  function atk(p){var r=null;(p&&p.cells||[]).forEach(function(c,i){if(!r&&isG(c,'atk','攻撃'))r={i:i,ch:c};});return r;}
+  function aprEn(p){var a=apr(p);if(!a)return null;var e=null;inner(a.ch).forEach(function(x){if(!e&&x&&x.k==='c'&&x.c&&x.c.t==='en')e=x;});return e;}
+  function atkFire(p){var a=atk(p);if(!a)return null;var e=null;inner(a.ch).forEach(function(x){if(!e&&x&&x.k==='a'&&x.a==='fire')e=x;});return e;}
+  function fireN(x){return x?(x.n||3):null;}// 撃つ数の初期値＝3発（tools/ch1_boards.js の f1）
+  // 自分の型（ヒヨコパンチなど）：回避・攻撃・接近 以外の自分のプロトコルで、中に「格闘」があるもの
+  function kata(p){var r=null;(p&&p.cells||[]).forEach(function(c,i){if(r||!c||c.k!=='g'||!R.isMy(c)||STD.indexOf(c.nm)>=0||c.f==='apr'||c.f==='atk'||c.f==='evd')return;
+    if(inner(c).some(function(x){return x&&x.k==='a'&&x.a==='punch';}))r={i:i,ch:c};});return r;}
+  function pun(p){return typeof tw133Pun==='function'?tw133Pun(p):null;}
+  function kataNm(k){return k&&k.ch?(R.myName?R.myName(k.ch.nm):k.ch.nm)||k.ch.nm:'';}
+  // 一言を見せる盤面：決着した実戦1 ならその試合の盤面、ほかは出る1機目（まだ素の盤面なら、戦うときに引きつぐ 1-6 の盤面）
+  function board(){try{if(typeof RP!=='undefined'&&RP&&RP.duel==='D1'&&typeof S!=='undefined'&&S&&S.over&&RP.segs&&RP.segs.length){var m=RP.segs[RP.segs.length-1].mine;if(m&&m[0])return m[0];}}catch(e){}
+    try{var p=mineNow()[0];if(p&&typeof duelFresh==='function'&&duelFresh(p)&&st.story&&st.story.boards&&st.story.boards['1-6']){var q=safeDecode(st.story.boards['1-6']);if(q&&Array.isArray(q.cells))return q;}return p;}catch(e){return null;}}
+  function hintFor(p){if(!p||!p.cells)return null;var l=[],e=aprEn(p),f=atkFire(p),k=kata(p),pu=k?pun(p):null;
+    if(!apr(p))l.push(L('パレットの「プロトコル」から「接近」を置いて、中の「敵の位置」の距離を {b} に（{b}〜{c}）',{b:AP.v,c:AP.hi}));
+    else if(e&&!(e.c.r>=AP.lo&&e.c.r<=AP.hi))l.push(L('「接近」の中の「敵の位置」の距離 いま {a}→{b} に（{b}〜{c}。遠めで止まって撃ち合う）',{a:e.c.r,b:AP.v,c:AP.hi}));
+    if(!atk(p))l.push(L('パレットの「プロトコル」から「攻撃」を置いて、中の「射撃」の撃つ数を 3発 に'));
+    else if(f&&fireN(f)<3)l.push(L('「攻撃」の中の「射撃」の撃つ数 いま {a}発→3発 に',{a:fireN(f)}));
+    if(k&&pu&&!(pu.c.r>=150&&pu.c.r<=160))l.push(L('盤面の「{k}」の手前の「敵」のチップの距離 いま {a}→150 に',{k:kataNm(k),a:pu.c.r}));
+    if(!l.length)return L('一言ガイドの直しは入っています（接近 {a}・撃つ数 {n}発）。相手の動きで勝ち負けが分かれるので、もう1戦してみよう',{a:e?e.c.r:AP.v,n:fireN(f)||3});
+    return L('{n}つ直します。',{n:l.length})+l.map(function(x,i){return '①②③④'.charAt(i)+x;}).join('　');}
+  HT169.hintFor=hintFor;HT169.board=board;
+  if(typeof TRIAL_HINT!=='undefined'&&TRIAL_HINT.D1){var D1_0=TRIAL_HINT.D1;HT169.d1Old=D1_0;
+    try{Object.defineProperty(TRIAL_HINT,'D1',{configurable:true,enumerable:true,get:function(){var h=null;try{h=hintFor(board());}catch(e){h=null;}return h||D1_0;},set:function(v){D1_0=v;}});}catch(e){}}
+  // 盤面を直す画面の「いま X → 目標 Y」（67t の tw130State）も、いまの盤面にあるチップで作る
+  if(typeof TW130!=='undefined'&&typeof tw130State==='function'){var ts0=tw130State;
+    tw130State=function(id,ms,live){if(id!=='D1')return ts0.apply(this,arguments);var p=(ms||[])[0];if(!p)return null;var T0=TW130.D1,T=[],k=kata(p),pu=k?pun(p):null;
+      T.push(apr(p)?{lab:'「接近」の中の「敵の位置」の距離',get:function(q){return aprEn(q).c.r;},v:AP.v,lo:AP.lo,hi:AP.hi,sel:function(q){return aprEn(q);}}:{lab:'パレットの「接近」を置く',ok:function(q){return !!apr(q);}});
+      T.push(atk(p)?{lab:'「攻撃」の中の「射撃」の撃つ数',get:function(q){return fireN(atkFire(q));},v:3,lo:3,u:'発'}:{lab:'パレットの「攻撃」を置く',ok:function(q){return !!atk(q);}});
+      if(k&&pu)T.push({lab:kataNm(k)==='ヒヨコパンチ'?'盤面の「ヒヨコパンチ」の手前の「敵」のチップの距離':L('盤面の「{k}」の手前の「敵」のチップの距離',{k:kataNm(k)}),get:function(q){return pun(q).c.r;},v:150,lo:150,hi:160,sel:function(q){return pun(q);}});
+      TW130.D1=T;try{return ts0.apply(this,arguments);}finally{TW130.D1=T0;}};}
+
+  /* ---- 2：2-1 と負けの「直し方」に、早めに跳ぶ理由（相手の撃ち方）を1文 ---- */
+  var WHY21='1-4 の砲台は近くから間をあけて撃つので、ぎりぎりまで引きつけました。奥の砲台は遠くから間をあけずに撃ってくるので、今度は早めに跳びます';
+  try{var t21=R.storyText().st['2-1'],S21=R.V142W&&R.V142W.S21B157;if(t21&&S21&&S21.on){
+      if(t21.hint&&typeof t21.hint[1]==='string'&&/早めに跳ぶと？$/.test(t21.hint[1]))t21.hint[1]=t21.hint[1]+'（'+WHY21+'）';
+      if(typeof t21.startip==='string'&&/早めに跳ぶと？$/.test(t21.startip))t21.startip=t21.startip+'（'+WHY21+'）';}}catch(e){}
+  if(typeof INTRO_MORE!=='undefined'&&INTRO_MORE['2-1'])INTRO_MORE['2-1']=INTRO_MORE['2-1'].map(function(x){return x&&/★3/.test(x[0])&&/早めに跳べます$/.test(x[1])?[x[0],x[1]+'。'+WHY21]:x;});
+  if(typeof G144!=='undefined'&&G144.s3&&typeof G144.s3['2-1']==='function'){var g21=G144.s3['2-1'];
+    G144.s3['2-1']=function(){var r=g21.apply(this,arguments);try{if(r&&r.m&&typeof r.m[0]==='string'&&/早めに跳べます/.test(r.m[0])&&r.m[0].indexOf('1-4 の砲台')<0)r.m=[r.m[0].replace(/広げると、早めに跳べます/,'広げると、早めに跳べます（'+WHY21+'）')].concat(r.m.slice(1));}catch(e){}return r;};}
+  if(typeof vd158Calc==='function'){var vc0=vd158Calc;vd158Calc=function(){var v=vc0.apply(this,arguments);
+    try{var tl=L('「弾の位置」の距離を {a} → {b} くらいに広げると、早めに跳べるかも',{a:'\u0001',b:'\u0002'}),suf=tl.slice(tl.indexOf('\u0002')+1);
+      if(v&&v.w==='lose'&&!v.trial&&typeof v.fix==='string'&&suf&&v.fix.slice(-suf.length)===suf&&!v.h169){v.fix+=L('（1-4 のように、ゆっくり撃つ相手はぎりぎりまで引きつけるのが合います。この相手は弾をたくさん当ててくるので、今度は早めに）');v.h169=1;}}catch(e){}return v;};}
+
+  /* ---- 3：★3 で直した数字を次の面でキットが戻すとき、理由を1行（1-4 の弾の位置も一言） ---- */
+  function shR(p){var r=null;function w(cs){(cs||[]).forEach(function(x){if(r!=null||!x)return;if(x.k==='c'&&x.c&&x.c.t==='sh')r=x.c.r;else if(x.k==='g'&&R.isMy(x)&&(x.f==='evd'||x.nm==='回避'))w(inner(x));});}w(p&&p.cells);return r;}
+  var EV={r:0},COL=null;
+  if(typeof c1RegShow==='function'){var rs0=c1RegShow;c1RegShow=function(s,p,done){EV.r=0;try{if(s&&s.id==='1-4'){var r=shR(p);if(r!=null&&r!==160)EV.r=r;}}catch(e){}return rs0.apply(this,arguments);};}
+  if(typeof talk==='function'){var tk0=talk;talk=function(l,cb){if(COL){(l||[]).filter(Boolean).forEach(function(x){COL.push(x);});if(cb)cb();return;}return tk0.apply(this,arguments);};HT169.talk0=tk0;}
+  if(typeof c1RegSay==='function'&&HT169.talk0){var sy0=c1RegSay;c1RegSay=function(done){var ev=EV.r;EV.r=0;var back=!!(ev||C1REG.n3||C1REG.ap);if(!back)return sy0.apply(this,arguments);
+      var buf=[],fin=0;COL=buf;
+      var end=function(){fin=1;COL=null;var l=buf.slice();if(ev)l.push(['kit',L('「回避」の「弾の位置」は 160 に戻しとくね。{a} は、さっきの砲台に合わせた数字だから',{a:ev})]);
+        l.push(['kit',L('★3 はそのまま残るよ。合う数字は相手ごとにちがうから、次の面は基本の形から始めて、また相手に合わせて直してね')]);HT169.backN=(HT169.backN||0)+1;talk(l,done);};
+      try{sy0.call(this,end);}finally{if(!fin)COL=null;}};}
+
+  /* ---- 4：体験版のパレットの「製品版で使えます」の文 ---- */
+  if(typeof ED_FRIEND!=='undefined'&&ED_FRIEND&&typeof renderPalette==='function'){var rp0=renderPalette;renderPalette=function(){var r=rp0.apply(this,arguments);
+    try{[].forEach.call(document.querySelectorAll('.padvn'),function(p){p.textContent=L('🔒 ここに出ていない条件（耐久・敵のようす・味方など）は、製品版で使えます。出ているチップは体験版でも使えます');p.classList.add('ht169n');});}catch(e){}return r;};
+    var cs=document.createElement('style');cs.id='ht169css';cs.textContent='.padvn.ht169n{opacity:.8;font-size:12px}';document.head.appendChild(cs);
+    try{renderPalette();}catch(e){}}
+
+  /* ---- 5：会話を閉じたクリックの続きで、次の会話の1ページ目を送らない ---- */
+  if(typeof talkEnd==='function'){var te0=talkEnd;talkEnd=function(){try{var ev=typeof window!=='undefined'?window.event:null;if(ev&&/click|pointer|mouse/.test(ev.type)&&ev.target&&ev.target.closest&&ev.target.closest('#talk'))HT169.closeAt=now();}catch(e){}return te0.apply(this,arguments);};}
+  if(HT169.talk0){var tk1=talk;talk=function(l,cb){var was=typeof TK!=='undefined'&&TK;var r=tk1.apply(this,arguments);try{if(!was&&typeof TK!=='undefined'&&TK&&HT169.closeAt&&now()-HT169.closeAt<HT169.gap){HT169.openAt=now();HT169.guard=1;}}catch(e){}return r;};}
+  function guarded(){return HT169.guard&&typeof TK!=='undefined'&&TK&&TK.i===0&&now()-HT169.openAt<HT169.gap;}
+  ['click','dblclick'].forEach(function(evn){document.addEventListener(evn,function(e){if(!guarded())return;var t=e.target;if(!(t&&t.closest&&t.closest('#talk')))return;
+    e.preventDefault();e.stopImmediatePropagation();HT169.swallow++;},true);});
+  document.addEventListener('keydown',function(e){if(!guarded()||!e.repeat)return;if(e.key===' '||e.key==='Enter'||e.key==='ArrowRight'){e.preventDefault();e.stopImmediatePropagation();HT169.swallow++;}},true);
+})();
 
 /* ---- v0.168 作業（team/v168b・チケット MP-288「設定事典の英語名を画面の訳語の表へ」）：つまみ NM168・URL ?names168=0 で off ----
  * 英語表示で日本語のまま出ていた人名・陣営名・機体名・用語を、Notion の DB_30.02_設定事典の「英語名」の列（2026-12-11 に読んだもの）で訳す。
@@ -34401,6 +34524,143 @@ function in164Final(){try{var cur=st&&st.story&&st.story.cur;if(!cur)return fals
     if(src.indexOf("kind:'sortie'")<0)return;
     var w0=m.want;m.in164=1;m.want=function(rp){if(!w0.call(this,rp))return false;if(typeof SO162==='object'&&SO162.force)return true;return !!(rp&&rp.story)&&in164Final();};
   });}
+})();
+
+/* ---- v0.169 作業（team/v169a）ブラインド v0.168 の挑戦状の流れの直し（チケット MP-303）。つまみ CF169（URL ?chfix169=0 で off＝v0.168 と同じ） ----
+ *  ねらい：「自分の手順で友だちと競う」手応え。ブラインド v0.168（3/5）：受ける側はおすすめしか選べず無傷で勝つ・直す所を見るが別の盤面へ・順位表が出ない・最初の画面が自由に組む
+ *  1 受けるチーム：ストーリーで作った盤面（いちばん進んだ面の盤面＝いまの機体の盤面）と保存したチーム（はじめのままでなければ）を、いつも最初に出して選んだ状態に。
+ *    おすすめ（★）は「チップを組んだことがない人向け」。選ぶと「おすすめで勝っても、自分の手順ではないよ」の一言（#cf169note）
+ *  2 おすすめの強さ：人の挑戦状（キットの手紙＝FC162 以外）を受けるときだけ、おすすめは「やさしめ」＝その隊の機体・武装のまま、手順は1章の答え（1-6：攻撃・回避・接近）。
+ *    1章の答えの盤面×3 と五分くらい（node tools/ch158_bal.js 40 ch1）。キットの手紙・対戦のタブの「中を開いて直す」は今までどおり。
+ *    結果：「おすすめチーム「○○」で勝った」・X の文にも「おすすめチーム「○○」で」／自分の盤面なら「自分の手順で」。
+ *    挑戦状を返す：おすすめで戦ったら「おすすめのまま返す」（チーム名に（おすすめ））と「✉ 自分の盤面で挑戦状を返す」の2つ。勝ったら「⚔ 自分の盤面で受け直す」
+ *  3 「直す所を見る ▶」（7q_verdict158.js の vd158Go → gotoChip）：挑戦状の試合なら、その試合で使った盤面を開く
+ *    ストーリーの盤面（1章の盤面 fc162b・cf169s）→ その面に入って（会話なし）そのマスを光らせる。上に「⚔ 直した盤面で挑戦状にもう1回」の帯（#cf169bar）
+ *    保存したチーム（own）→ その機体を編集中に。おすすめ → そのチーム（やさしめ）を自分のチームに写して開く
+ *  4 順位表（7t0_rank163.js）・5 最初の画面（06_title79.js のタイトル）が出なかった原因：ブラインドテストは Playwright（navigator.webdriver が true）で開いていて、
+ *    自動テストの間は出さない決まり（タイトル・順位表・案内のカード・はじめの見せ場など）に当たっていた。人が開くと出る（out_cf169/ の本物のブラウザのスクショ）。
+ *    ブラインドテストは Chromium を --disable-blink-features=AutomationControlled・locale ja-JP で開くと人と同じになる。
+ *    タイトルは、はじめての人の文を「ストーリーをはじめる」と「友だちの挑戦状（コード・リンク）は ✉ 挑戦状を受ける」に（ここで書きかえる）
+ *  元のファイルで変えたのは 7p_challenge158.js の1行だけ（試合を始める CH158.start を外へ出す）
+ *  確かめ：python3 tools/ui_chfix169.py
+ */
+var CF169={on:!/[?&]chfix169=0(&|$)/.test(typeof location!=='undefined'?location.search||'':''),back:null};
+(function(){if(!CF169.on||typeof CH158==='undefined'||!CH158.on)return;
+  var REC_IDS={};CH158_REC.forEach(function(r){REC_IDS[r.id]=1;});
+  function isRec(id){return !!REC_IDS[id];}
+  function fc(){return !!(CH158.cur&&CH158.cur.fc162);}
+  function nm(p,d){return (p&&R.nameNorm(p.name))||d||L('いまの機体');}
+
+  /* ---- ストーリーの盤面：いちばん進んだ面（いま遊んでいる面）の盤面 ---- */
+  function storyLatest(){var sy=st.story;if(!sy||!sy.boards)return null;try{if(sy.cur)storyKeep();}catch(e){}
+    var best=null;R.STORY.stages.forEach(function(s){if(!sy.boards[s.id])return;if(sy.cur&&sy.cur!==s.id&&!(sy.done&&sy.done[s.id]))return;best=s.id;});
+    if(sy.cur&&sy.boards[sy.cur])best=sy.cur;if(!best)return null;var p=safeDecode(sy.boards[best]);if(!p)return null;p=clone(p);delete p.pos;return {id:best,p:p};}
+  function ownTeam(){try{var l=(st.tm||[]).filter(function(x){return x!=null;}).map(function(id){return hgP(id);}).filter(Boolean);
+    if(!l.length||l.every(function(p){return typeof duelFresh==='function'&&duelFresh(p);}))return null;return l.map(clone);}catch(e){return null;}}
+
+  /* ---- おすすめ（やさしめ）：隊の機体・武装のまま、手順を1章の答え（攻撃・回避・接近）に ---- */
+  var A16=null;function ans(){if(!A16){try{A16=clone(R.storyAnswer('1-6'));delete A16.pos;}catch(e){A16=null;}}return A16;}
+  function easy(p){var a=ans();if(!a)return p;var q=clone(p);q.cells=clone(a.cells);delete q.boxes;delete q.start;return q;}
+  CF169.easy=easy;
+  // いま人の挑戦状を受けている（窓が開いている・その試合の結果）ときだけ、おすすめをやさしめにする
+  function easyNow(){if(!CH158.cur||fc())return false;var w=$('ch158');return !!((w&&w.className==='chopen')||(typeof RP!=='undefined'&&RP&&RP.ch158));}
+  var rt0=ch158RecTeam;ch158RecTeam=function(r){var t=rt0.apply(this,arguments);return easyNow()?t.map(easy):t;};
+
+  /* ---- 1 選ぶチーム ---- */
+  var op0=CH158.opts;CH158.opts=function(o){if(typeof op0==='function')try{o=op0(o)||o;}catch(e){}
+    var mine=o.filter(function(x){return !x.rec;}),rec=o.filter(function(x){return x.rec;}),add=[],n=CH158.cur?CH158.cur.team.length:3;
+    var sb=storyLatest();
+    if(sb&&!(fc()&&sb.id==='1-6'&&mine.some(function(x){return x.id==='fc162b';})))
+      add.push({id:'cf169s',sid:sb.id,name:L('ストーリーの盤面（{n}・{s}）',{n:nm(sb.p),s:sb.id}),d:n>1?L('いまの機体の盤面で戦う（同じ盤面の{n}機）',{n:n}):L('いまの機体の盤面で戦う'),team:[sb.p],my:1});
+    if(!mine.some(function(x){return x.id==='own';})){var m=ownTeam();if(m)add.push({id:'own',name:L('保存したチーム'),d:m.map(function(p,k){return R.robotName(p,k);}).join('・'),team:m,my:1});}
+    mine.forEach(function(x){x.my=1;});
+    var fcb=mine.filter(function(x){return x.id==='fc162b';}),oth=mine.filter(function(x){return x.id!=='fc162b';});
+    rec.forEach(function(x){x.d=L('チップを組んだことがない人向け')+'・'+x.d;if(easyNow())x.d=L('チップを組んだことがない人向け（手順は1章と同じ）');});
+    return fcb.concat(add).concat(oth).concat(rec);};
+
+  // 窓を開くとき：前に選んだのがおすすめなら、自分の盤面を選んだ状態に戻す（自分の盤面がいつも最初）
+  var on0=CH158.open;CH158.open=function(c,via){if(isRec(CH158.pick)||!CH158.pick)CH158.pick='';
+    var r=on0.apply(this,arguments);try{note();}catch(e){}return r;};
+  function note(){var ls=$('ch158opts');if(!ls)return;var w=ls.parentNode,nt=$('cf169note');
+    if(!nt){nt=el('p','hint cf169note');nt.id='cf169note';var cn=w.querySelector('.chnote');if(cn)cn.parentNode.insertBefore(nt,cn.nextSibling);else ls.parentNode.insertBefore(nt,ls.nextSibling);}
+    var cn2=w.querySelector('.chnote');if(cn2)cn2.textContent=L('いちばん上が自分の盤面。★おすすめは、チップを組んだことがない人向け');
+    var upd=function(){var on=ls.querySelector('.chopt.on'),id=on?on.dataset.id:'';nt.classList.toggle('rec',isRec(id));
+      nt.textContent=isRec(id)?L('★おすすめで勝っても、自分の手順ではないよ。自分で組んだ盤面で受けると、本当の勝負になります'):L('自分で組んだ手順で戦います。勝っても負けても、直して受け直せます');};
+    [].forEach.call(ls.children,function(b){b.addEventListener('click',upd);});upd();}
+
+  /* ---- 2 結果：おすすめで勝った／自分の手順で ---- */
+  function kind(){var my=CH158.my;if(!my)return '';return isRec(my.id)?'rec':'my';}
+  function myBoardOpt(){var sb=storyLatest();if(sb)return {id:'cf169s',sid:sb.id,name:L('ストーリーの盤面（{n}・{s}）',{n:nm(sb.p),s:sb.id}),team:[sb.p]};
+    var m=ownTeam();if(m)return {id:'own',name:L('保存したチーム'),team:m};return null;}
+  function teamOf3(p){return [0,1,2].map(function(k){var q=clone(p);q.name=nm(p)+(k+1);return q;});}
+  function resFix(w){var box=$('ch158res');if(!box||!RP||!RP.ch158||!CH158.my||box.dataset.cf169)return;box.dataset.cf169='1';var k=kind(),my=CH158.my,x=RP.ch158;
+    var hd=box.querySelector(':scope>b');
+    if(k==='rec'){if(hd&&w===0)hd.textContent=L('🏆 おすすめチーム「{n}」で勝った',{n:my.name});else if(hd)hd.textContent+=L('（おすすめチーム「{n}」）',{n:my.name});
+      var p=el('p','cf169rn',w===0?L('おすすめで勝っても、自分の手順ではないよ。自分の盤面で受けると本当の勝負に'):L('おすすめは、チップを組んだことがない人向け。自分の盤面でも受けてみよう'));box.insertBefore(p,hd?hd.nextSibling:box.firstChild);}
+    else if(hd&&w===0)hd.textContent=L('🏆 自分の手順で挑戦状に勝った！');
+    // X の文
+    var a=$('ch158tw');if(a){try{var u=a.href,i=u.indexOf('text='),t=decodeURIComponent(u.slice(i+5));
+      t=t.replace(L('メタルプロトコルの挑戦状、'),k==='rec'?L('メタルプロトコルの挑戦状（おすすめチーム「{n}」で）、',{n:my.name}):L('メタルプロトコルの挑戦状（自分の手順で）、'));a.href=u.slice(0,i+5)+encodeURIComponent(t);a.dataset.kind=k;}catch(e){}}
+    // 挑戦状を返す
+    var bk=$('ch158back'),row=bk?bk.parentNode:box.querySelector('.chrb');
+    if(k==='rec'&&bk){bk.textContent=L('✉ おすすめのまま挑戦状を返す');bk.onclick=function(ev){ev.stopPropagation();CH158.make(my.team.map(clone),my.name);};}
+    var mb=myBoardOpt();
+    if(k==='rec'&&mb&&row&&!fc()){var b2=el('button','btn go2',L('✉ 自分の盤面で挑戦状を返す'));b2.id='cf169back';b2.type='button';
+      b2.onclick=function(ev){ev.stopPropagation();edSnd('pick');CH158.make(mb.id==='cf169s'?teamOf3(mb.team[0]):mb.team,mb.id==='cf169s'?nm(mb.team[0]):null);};row.insertBefore(b2,bk&&!bk.classList.contains('hide')?bk.nextSibling:row.firstChild);}
+    if(k==='rec'&&mb&&row&&CH158.cur){var b3=el('button','btn',L('⚔ 自分の盤面で受け直す'));b3.id='cf169re';b3.type='button';
+      b3.onclick=function(ev){ev.stopPropagation();edSnd('pick');CH158.pick=fc()?'fc162b':mb.id;var c=CH158.cur;leaveBattle();CH158.open(c,'cf169');};row.appendChild(b3);}}
+  var dr0=duelResUi;duelResUi=function(w){var r=dr0.apply(this,arguments);try{resFix(w);}catch(e){}return r;};
+  // 作る窓：おすすめチームの名前のときは（おすすめ）を付ける（受け取った人にも分かるように）
+  var mk0=CH158.make;CH158.make=function(tm,name){if(name&&CH158_REC.some(function(r){return r.name===name;}))name=name+L('（おすすめ）');return mk0.call(this,tm,name);};
+
+  /* ---- 3 直す所を見る：その試合で使った盤面を開く ---- */
+  var gc0=gotoChip;gotoChip=function(bi,idx){var b=S&&S.bots[bi],my=CH158.my;
+    if(!(typeof RP!=='undefined'&&RP&&RP.ch158&&my&&b&&b.tm===0))return gc0.apply(this,arguments);
+    var id=my.id,c=CH158.cur,n=0;S.bots.forEach(function(x,k){if(x.tm===0&&k<bi)n++;});var ti=b.ti!=null?b.ti:n;
+    leaveBattle();duelStop();
+    if(id==='fc162b'||id==='cf169s'){var sid=id==='fc162b'?'1-6':my.sid||(storyLatest()||{}).id;
+      if(sid&&storyOpen(sid)){if(!(st.story.cur===sid))storyEnter(sid,true);CF169.back={c:c,id:id,sid:sid,name:my.name};}}
+    else{if(st.story&&st.story.cur)storyLeave(true);
+      if(isRec(id)){var rr=ch158Rec(id);if(rr)try{spPick(0,{name:rr.name,prog:clone(my.team[0]),team:my.team.map(clone)},true);}catch(e){}}
+      try{var tid=st.tm[Math.min(ti,st.tm.length-1)];if(tid==null)tid=st.tm[0];if(tid!=null)hgEdit(tid);}catch(e){}
+      /* 保存したチーム・おすすめ：7p_challenge158.js の「直してもう1回（同じ挑戦状）」と同じ状態（「▶ 挑戦状の相手と戦う」で同じ相手と自分のチームで） */
+      CF169.back=null;CH158.fix=true;CH158.my={id:'own',name:L('自分のチーム'),team:[]};document.body.classList.add('ch158fix');}
+    setPage('chip',true);selCell=idx;selEnd=-1;boxSel=-1;rangeMode=false;renderEdit();bar();try{goUi();}catch(e){}
+    var bd=$('boardbox')&&$('boardbox').firstChild,cl=bd&&idx>=0&&bd.children[idx];
+    if(cl){cl.classList.add('jumped');try{if(isPc())cl.scrollIntoView({block:'nearest'});}catch(e){}}};
+  // 上の帯：直した盤面で同じ挑戦状にもう1回
+  function bar(){var o=$('cf169bar');var bk=CF169.back;
+    var want=bk&&bk.c&&page==='chip'&&!(typeof inBattle!=='undefined'&&inBattle)&&(bk.sid?st.story&&st.story.cur===bk.sid:!(st.story&&st.story.cur));
+    if(!want){if(o)o.remove();return;}
+    if(!o){o=el('div');o.id='cf169bar';var t=el('span');o.appendChild(t);var g=el('button','btn go2',L('⚔ 直した盤面で挑戦状にもう1回'));g.id='cf169go';g.type='button';g.onclick=again;o.appendChild(g);
+      var x=el('button','btn',L('×'));x.type='button';x.title=L('閉じる');x.onclick=function(){CF169.back=null;bar();};o.appendChild(x);document.body.appendChild(o);}
+    o.firstChild.textContent=L('✉ 挑戦状：チーム「{n}」',{n:bk.c.name});}
+  function again(){var bk=CF169.back;if(!bk||!bk.c)return;edSnd('pick');var team=null,name='';
+    if(bk.sid){try{storyKeep();}catch(e){}var p=safeDecode(st.story.boards[bk.sid]);if(p){p=clone(p);delete p.pos;team=[p];name=bk.name;}}
+    else{var m=null;try{m=(st.tm||[]).filter(function(x){return x!=null;}).map(function(id){return hgP(id);}).filter(Boolean);}catch(e){}if(m&&m.length){team=m.map(clone);name=L('自分のチーム');}}
+    if(!team)return;CH158.cur=bk.c;var id=bk.id;CF169.back=null;bar();CH158.start({id:id,sid:bk.sid,name:name,team:team});}
+  // 結果の「直してもう1回（同じ挑戦状）」も、ストーリーの盤面で戦ったときはその面を開く（7p_challenge158.js の包みの外から）
+  setTimeout(function(){var q=$('rquick');if(!q)return;var q0=q.onclick;q.onclick=function(){if(!(typeof RP!=='undefined'&&RP&&RP.ch158&&CH158.cur&&CH158.my&&S&&(CH158.my.id==='fc162b'||CH158.my.id==='cf169s')))return q0?q0.apply(this,arguments):undefined;/* ストーリーの盤面で戦ったときだけ（ほかは今までどおり） */
+    var bi=-1;S.bots.forEach(function(x,k){if(bi<0&&x.tm===0)bi=k;});if(bi<0)return q0?q0.apply(this,arguments):undefined;edSnd('pick');gotoChip(bi,-1);};},0);
+  var re0=renderEdit;renderEdit=function(){var r=re0.apply(this,arguments);try{bar();}catch(e){}return r;};
+  var sp0=setPage;setPage=function(){var r=sp0.apply(this,arguments);try{bar();}catch(e){}return r;};
+  document.addEventListener('click',function(e){var t=e.target&&e.target.closest?e.target.closest('.fcard,.dcard,.duelb,#tt-free,#tt-story,#nav-story,#stages,#dn-go,#dn-ch2,#rduel,#tt-ch158,#ch158recv'):null;if(t&&CF169.back){CF169.back=null;setTimeout(bar,0);}},true);
+
+  /* ---- 5 タイトル：はじめての人の入口の文 ---- */
+  function ttFix(){if(typeof titleFirst!=='function'||!titleFirst())return;var b=$('tt-story');if(b&&b.firstChild&&b.firstChild.tagName==='B')b.firstChild.textContent=L('ストーリーをはじめる');
+    var f=document.querySelector('#ttl .tfirst');if(f)f.textContent=L('はじめての方はこちら。友だちの挑戦状（コード・リンク）は「✉ 挑戦状を受ける」へ');}
+  var tb0=titleBuild;titleBuild=function(){var r=tb0.apply(this,arguments);try{ttFix();}catch(e){}return r;};try{ttFix();}catch(e){}
+
+  /* ---- 見た目 ---- */
+  var s=el('style');s.id='cf169css';s.textContent='#ch158 .cf169note{margin:6px 0 0;font-size:13px;color:#9fe0b0}#ch158 .cf169note.rec{color:#ffd35a}'+
+    '#res .cf169rn{margin:2px 0 4px;font-size:13px;color:#ffd35a;font-weight:700}'+
+    '#cf169bar{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:300;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;border-radius:12px;background:#141a26;border:2px solid var(--acc);box-shadow:0 6px 24px rgba(0,0,0,.5);max-width:calc(100vw - 16px);box-sizing:border-box}'+
+    '#cf169bar span{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#cf169bar .btn{width:auto;margin:0;padding:7px 12px;font-size:14px;flex:0 0 auto}'+
+    '@media (max-width:600px){#cf169bar{top:auto;bottom:8px}#cf169bar span{display:none}}';
+  document.head.appendChild(s);
+
+  /* ---- 確認用（自動テスト） ---- */
+  window.__cf169={latest:function(){var x=storyLatest();return x?{id:x.id,n:x.p.cells.filter(Boolean).length}:null;},back:function(){return CF169.back?{id:CF169.back.id,sid:CF169.back.sid||''}:null;},easyNow:easyNow};
 })();
 
 /* ---- v0.168 作業（team/v168a。チケット MP-285「4-3：ブランクがずらりと並ぶ絵」・決定「設定の煮詰め 12/10 ⑥」・ロボアニメのお約束 #8「敵の量産機がずらりと並ぶ」） ----
