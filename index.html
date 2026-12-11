@@ -1945,7 +1945,7 @@ body.pc:not(.pgall).pg-robo #motions{display:grid;grid-template-columns:repeat(6
 <div id="shell">
 <aside id="side" aria-label="メニュー" data-l-aria>
   <div class="brand"><button id="navtog" data-nav="toggle" title="メニューを開く・たたむ" data-l-title aria-label="メニューを開く・たたむ" data-l-aria aria-expanded="true"><i></i><i></i><i></i></button>
-    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.163（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
+    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.164（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
   <nav id="pages" aria-label="ページ" data-l-aria>
     <button data-nav="story" id="nav-story" class="stog" title="ストーリー中と自由に組むを切りかえる" data-l-title><i data-ni="story"></i><span>ストーリー</span></button>
     <button data-pg="story" id="nav-stlist" class="sub" title="ストーリーの面の一覧：面を選んで始める" data-l-title><i data-ni="list"></i><span data-l>面を選ぶ</span></button>
@@ -21876,6 +21876,7 @@ function rescueSkip(id){var sy=st.story,i=storyIdx(id),s=R.storyStage(id),nx=R.S
  *   いちばん上の版が、画面の上の版の表示（page.html の「試作 vX」）と同じになるようにする（build.js が確かめる）
  * 見た版は端末に保存（localStorage の robo_seen_ver）。自動のテスト（Playwright など navigator.webdriver のとき）は自動で出さない（ほかの画面の確かめのじゃまをしないため） */
 var CHANGES=[
+{v:'v0.164',d:'2026-12-11',l:['立会いAIの「盤面を封印します」は出さないようにしました（あとで演出に使うかも）','出撃の演出（シャッター）は、ストーリーの各章の最後の面だけにしました']},
 {v:'v0.163',d:'2026-12-11',l:['章のおわりに「請負の順位表」：あなたの会社（ドッグイヤー・ワークス）が陣営の中で順位を上げていきます。見本チームがある陣営は「⚔ 対戦」でそのまま戦えます']},
 {v:'v0.162',d:'2026-12-11',l:['1章をクリアすると、キットから挑戦状が届きます。1回戦ってみると、友だちにも挑戦状を送れることが分かります（「あとで」なら対戦の「✉ 挑戦状」に残ります）','試合の始まりに短い「出撃」の演出（クリックで飛ばせる。設定の「画面・カメラ」で あり／短く／なし）','ストーリーの面の始めに、立会いAIの「盤面を封印します」']},
 {v:'v0.161',d:'2026-12-11',l:['挑戦状の「📤 共有」が反応しないことがあったのを直しました：共有が使えない画面では、文をコピーしてお知らせします']},
@@ -34177,6 +34178,24 @@ var SE162={on:!/[?&]seal162=0/.test(location.search),force:/[?&]seal162=1/.test(
 (function(){if(typeof LT==='undefined'||!LT.en)return;var T={
   '立会いAI':'Witness AI','盤面を封印します':'Sealing the board','この試合にしか使えない形です':'This setup is locked in for this match only.'
 };for(var k in T)if(!(k in LT.en))LT.en[k]=T[k];})();
+
+/* ---- v0.164 試合の始まりの演出をしぼる（sueさん 12/11 14:02）：つまみ IN164・URL ?intro164=0 ----
+ * 「封印しますの演出が長いからなしで。そのうち演出でつかうかも」→ 立会いAIの一言（SE162）を既定で出さない（作りは残す。?seal162=1 で出る）。
+ * 「シャッターも各章の最後の実戦みたいなとこだけでいい」→ 出撃の演出（SO162）は、ストーリーの各章の最後の面（1-6・2-6・3-6・4-6…）だけで出す。
+ *   ほかの試合（ストーリーのほかの面・実戦・挑戦状・自由な対戦）では出さない。設定の「出撃の演出」（あり／短く／なし）はそのまま効く。
+ */
+var IN164={on:!/[?&]intro164=0/.test(location.search)};
+function in164Final(){try{var cur=st&&st.story&&st.story.cur;if(!cur)return false;var cs=(R.STORY&&R.STORY.chapters)||[];
+  for(var i=0;i<cs.length;i++){var a=cs[i].stages||[];if(a.indexOf(cur)>=0)return a[a.length-1]===cur;}}catch(e){}return false;}
+(function(){
+  if(!IN164.on)return;
+  if(typeof SE162==='object'&&!SE162.force)SE162.on=false;
+  if(typeof PH162==='object'&&PH162.makers){PH162.makers.forEach(function(m){
+    if(!m||m.in164)return;var src='';try{src=String(m.make);}catch(e){}
+    if(src.indexOf("kind:'sortie'")<0)return;
+    var w0=m.want;m.in164=1;m.want=function(rp){if(!w0.call(this,rp))return false;if(typeof SO162==='object'&&SO162.force)return true;return !!(rp&&rp.story)&&in164Final();};
+  });}
+})();
 })();
 </script>
 </body>
