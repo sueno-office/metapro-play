@@ -1945,7 +1945,7 @@ body.pc:not(.pgall).pg-robo #motions{display:grid;grid-template-columns:repeat(6
 <div id="shell">
 <aside id="side" aria-label="メニュー" data-l-aria>
   <div class="brand"><button id="navtog" data-nav="toggle" title="メニューを開く・たたむ" data-l-title aria-label="メニューを開く・たたむ" data-l-aria aria-expanded="true"><i></i><i></i><i></i></button>
-    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.160（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
+    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.161（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
   <nav id="pages" aria-label="ページ" data-l-aria>
     <button data-nav="story" id="nav-story" class="stog" title="ストーリー中と自由に組むを切りかえる" data-l-title><i data-ni="story"></i><span>ストーリー</span></button>
     <button data-pg="story" id="nav-stlist" class="sub" title="ストーリーの面の一覧：面を選んで始める" data-l-title><i data-ni="list"></i><span data-l>面を選ぶ</span></button>
@@ -21876,6 +21876,7 @@ function rescueSkip(id){var sy=st.story,i=storyIdx(id),s=R.storyStage(id),nx=R.S
  *   いちばん上の版が、画面の上の版の表示（page.html の「試作 vX」）と同じになるようにする（build.js が確かめる）
  * 見た版は端末に保存（localStorage の robo_seen_ver）。自動のテスト（Playwright など navigator.webdriver のとき）は自動で出さない（ほかの画面の確かめのじゃまをしないため） */
 var CHANGES=[
+{v:'v0.161',d:'2026-12-11',l:['挑戦状の「📤 共有」が反応しないことがあったのを直しました：共有が使えない画面では、文をコピーしてお知らせします']},
 {v:'v0.160',d:'2026-12-11',l:['挑戦状にリンクが付きました：リンクを押すと体験版（sueno-office.github.io/metapro-play）が開いて、すぐ挑戦状の相手と対戦できます。X にもリンクごと投稿できます']},
 {v:'v0.159',d:'2026-12-11',l:['✉ 挑戦状：自分のチームを挑戦状（コード）にして友だちに送れます。受け取った人はタイトルか対戦の「挑戦状を受ける」に貼るだけで、すぐ対戦できます','はじめての人向けに、選ぶだけで使える「おすすめチーム」3つ（撃ち合い隊・突撃隊・鉄壁隊）','対戦の結果に「決め手」（勝ち）と「負けた理由＋直し方」（負け）が出ます。「直す所を見る」でそのチップが光ります','勝ったら結果から「🎬 勝利の10秒動画」を1回で書き出せます（X に投稿もできます）']},
 {v:'v0.158',d:'2026-12-11',l:['2-1（砲台2台）を直しました：前の面の盤面のままだと負け、「狙う敵を決める（耐久がいちばん少ない敵）」で勝てます。★3 は回避の「弾の位置」を広げると取れます','試作ページの左メニューに「メモ」ボタン：気づいたことを一言送ると、Notion の検討事項に入ります（体験版にはありません）']},
@@ -33702,6 +33703,33 @@ function clBtn(){var box=$('rgb-sh');if(!box)return;var b=$('rclip');
   '#cl158bar.hide{display:none}#cl158bar .clt{flex:1 1 260px;min-width:0}#cl158bar .clq{display:block;flex:1 1 100%;order:3;height:5px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}#cl158bar .clp{display:block;height:100%;width:0;background:#4cc3ff;transition:width .2s}',
   '#cl158bar .btn{width:auto;margin:0;padding:4px 12px;font-size:12px;flex:0 0 auto}'
 ].join('\n');document.head.appendChild(s);})();
+
+/* ---- v0.161 挑戦状の「📤 共有」が反応しない（sueさん 12/11 12:13）：つまみ SH161・URL ?share161=0 ----
+ * claude.ai のアーティファクト（iframe の中）では navigator.share が拒否され、元の作り（7p_challenge158）は失敗を黙って捨てていた。
+ * 共有を「タイトル・短い文・リンク」で呼び、拒否・未対応のときは文をコピーして、その旨を出す（ユーザーが自分で閉じたときは何もしない）。
+ * 元のボタンの onclick より先に、document の捕捉段階で押下を受けて置きかえる（元ファイルは変えない）。
+ */
+var SH161={on:!/[?&]share161=0/.test(location.search)};
+(function(){
+  if(!SH161.on)return;
+  function say(t){var m=document.getElementById('ch158mmsg');if(m)m.textContent=t;}
+  function copyText(txt){var ta=document.getElementById('ch158txt');
+    function ex(){try{if(ta){ta.focus();ta.select();if(document.execCommand('copy'))return true;}}catch(e){}return false;}
+    return new Promise(function(res){try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){res(true);},function(){res(ex());});return;}}catch(e){}res(ex());});}
+  function fallback(){var ta=document.getElementById('ch158txt');var txt=ta?ta.value:'';
+    copyText(txt).then(function(ok){say(ok?L('この画面では「共有」が使えないので、文をコピーしました。LINE や X に貼って送ってね'):L('この画面では「共有」もコピーも使えません。上の文を選んで（Ctrl+A）、コピー（Ctrl+C）して送ってね'));
+      if(!ok&&ta){try{ta.focus();ta.select();}catch(e){}}});}
+  document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('#ch158share');if(!b||b.disabled)return;
+    e.stopPropagation();e.preventDefault();
+    var ta=document.getElementById('ch158txt'),txt=ta?ta.value:'',m=txt.match(/https?:\/\/\S+/),lk=m?m[0]:'';
+    var first=txt.split('\n').slice(0,2).join('\n');
+    if(!navigator.share){fallback();return;}
+    var data=lk?{title:'METAL PROTOCOL',text:first,url:lk}:{title:'METAL PROTOCOL',text:txt};
+    var done=false,tm=setTimeout(function(){if(!done){done=true;fallback();}},4000);
+    try{navigator.share(data).then(function(){done=true;clearTimeout(tm);say(L('共有しました'));},function(err){if(done)return;done=true;clearTimeout(tm);if(err&&err.name==='AbortError')return;fallback();});}
+    catch(err){done=true;clearTimeout(tm);fallback();}
+  },true);
+})();
 })();
 </script>
 </body>
