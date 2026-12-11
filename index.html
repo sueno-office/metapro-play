@@ -1945,7 +1945,7 @@ body.pc:not(.pgall).pg-robo #motions{display:grid;grid-template-columns:repeat(6
 <div id="shell">
 <aside id="side" aria-label="メニュー" data-l-aria>
   <div class="brand"><button id="navtog" data-nav="toggle" title="メニューを開く・たたむ" data-l-title aria-label="メニューを開く・たたむ" data-l-aria aria-expanded="true"><i></i><i></i><i></i></button>
-    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.165（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
+    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.166（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
   <nav id="pages" aria-label="ページ" data-l-aria>
     <button data-nav="story" id="nav-story" class="stog" title="ストーリー中と自由に組むを切りかえる" data-l-title><i data-ni="story"></i><span>ストーリー</span></button>
     <button data-pg="story" id="nav-stlist" class="sub" title="ストーリーの面の一覧：面を選んで始める" data-l-title><i data-ni="list"></i><span data-l>面を選ぶ</span></button>
@@ -21876,6 +21876,7 @@ function rescueSkip(id){var sy=st.story,i=storyIdx(id),s=R.storyStage(id),nx=R.S
  *   いちばん上の版が、画面の上の版の表示（page.html の「試作 vX」）と同じになるようにする（build.js が確かめる）
  * 見た版は端末に保存（localStorage の robo_seen_ver）。自動のテスト（Playwright など navigator.webdriver のとき）は自動で出さない（ほかの画面の確かめのじゃまをしないため） */
 var CHANGES=[
+{v:'v0.166',d:'2026-12-11',l:['設定の窓が英語表示でスクロールしていたのを直しました（「その他」を横に並べ、入りきらないときは行を詰めます）']},
 {v:'v0.165',d:'2026-12-11',l:['3章の会話：開会式のクレイン、アズールの班長ロウエナ、「チームの手順」の説明を足しました。3-1 の相手（紫の砲撃機）と合っていなかった会話・めあてを直しました','プルーナー（緑）の背中にもエンブレムが付くようにしました','構えている間に銃が上下にずれていたのを直しました']},
 {v:'v0.164',d:'2026-12-11',l:['立会いAIの「盤面を封印します」は出さないようにしました（あとで演出に使うかも）','出撃の演出（シャッター）は、ストーリーの各章の最後の面だけにしました']},
 {v:'v0.163',d:'2026-12-11',l:['章のおわりに「請負の順位表」：あなたの会社（ドッグイヤー・ワークス）が陣営の中で順位を上げていきます。見本チームがある陣営は「⚔ 対戦」でそのまま戦えます']},
@@ -34243,6 +34244,41 @@ function in164Final(){try{var cur=st&&st.story&&st.story.cur;if(!cur)return fals
     var w0=m.want;m.in164=1;m.want=function(rp){if(!w0.call(this,rp))return false;if(typeof SO162==='object'&&SO162.force)return true;return !!(rp&&rp.story)&&in164Final();};
   });}
 })();
+
+/* ---- v0.166 設定の小窓に行を足しても収まるように（つまみ FX166・URL ?fix166=0 で前と同じ） ----
+ *  なぜ：v0.162 で「出撃の演出」（7u_sortie162.js の set-sortie）が足され、英語の PC 1280×800 で設定の一覧が
+ *        中の高さ 687 に対して 694 になり、7px はみ出してスクロールしていた（日本語も 681／681 で余白0）。
+ *  直し（元のファイル 68h_setcols138.js・7b_setfit153.js・7u_sortie162.js は変えず、setBuild のあとで整える）：
+ *   1. 左の列の「その他」の3つの畳み（くわしい設定・キーボードのショートカット・テスト用オプション）を、縦の3行から
+ *      横に並べる（入りきらなければ折り返す）。一覧のときだけ。中を開いたとき（sc138sub）は今までどおり
+ *      → 左の列が約60px 低くなる（行を1〜2本足しても収まる余白）
+ *   2. それでも中がスクロールするとき（あとで行が増えたとき・字の幅がちがう環境）は、行と見出しの上のすき間を詰める（fx166tight）。
+ *      まだ入らなければ、「名前＋ボタンの列」の行を、名前とボタンを横に並べた1行にする（fx166tight2。「出撃の演出」の行と同じ形）
+ *  確かめ：tools/ui_setcols138.py・tools/ui_setfit153.py（日本語・英語 × PC 3サイズでスクロールなし）
+ */
+var FX166={on:!/[?&]fix166=0/.test(location.search||''),tight:0};
+function fx166Over(bx){return bx.scrollHeight>bx.clientHeight+1;}
+function fx166Fit(){var bx=$('setbody');if(!bx)return;
+  bx.classList.remove('fx166tight','fx166tight2');FX166.tight=0;
+  if(!bx.classList.contains('sc138')||bx.classList.contains('sc138sub')||!bx.clientHeight)return;
+  if(!fx166Over(bx))return;
+  bx.classList.add('fx166tight');FX166.tight=1;if(!fx166Over(bx))return;
+  // 2段目：見出しの下の「名前＋ボタンの列」の行を、名前とボタンを横に並べた1行にする（説明はその下）
+  [].forEach.call(bx.querySelectorAll('.sccols .setr'),function(r){var c=r.children;if(c[0]&&c[0].tagName==='LABEL'&&c[1]&&c[1].classList.contains('seg'))r.classList.add('fx166r');});
+  bx.classList.add('fx166tight2');FX166.tight=2;}
+(function(){if(!FX166.on||typeof setBuild!=='function')return;
+  var sb=setBuild;setBuild=function(){var r=sb.apply(this,arguments);try{var bx=$('setbody');if(bx){bx.classList.add('fx166');fx166Fit();}}catch(e){}return r;};
+  // 中を開いて戻ったとき（sc138Sub）も測り直す
+  if(typeof sc138Sub==='function'){var s0=sc138Sub;sc138Sub=function(){var r=s0.apply(this,arguments);try{fx166Fit();}catch(e){}return r;};}
+  var cs=document.createElement('style');cs.textContent=[
+    '#setbody.fx166.sc138:not(.sc138sub) #scg-2{display:flex;flex-wrap:wrap;align-items:center;column-gap:18px}',
+    '#setbody.fx166.sc138:not(.sc138sub) #scg-2>*{flex:0 0 100%}',
+    '#setbody.fx166.sc138:not(.sc138sub) #scg-2>details{flex:0 0 auto;max-width:100%}',
+    '#setbody.fx166tight .scg{margin-top:4px}#setbody.fx166tight .sch{margin-top:3px}',
+    '#setbody.fx166tight.sc138 .setr{margin-top:4px}#setbody.fx166tight.sc138 .scg details{margin-top:5px}',
+    '#setbody.fx166tight2 .setr.fx166r{display:grid;grid-template-columns:fit-content(46%) 1fr;column-gap:10px;align-items:center}',
+    '#setbody.fx166tight2 .setr.fx166r>label{margin:0}#setbody.fx166tight2 .setr.fx166r>.seg{margin:0;min-width:0}#setbody.fx166tight2 .setr.fx166r>:not(label):not(.seg){grid-column:1/-1}'
+  ].join('\n');document.head.appendChild(cs);})();
 
 /* ---- v0.165 作業（team/v165c）3章の会話に決まった設定を足す。つまみ C3165（URL ?ch3talk165=0 で off＝v0.164 と同じ） ----
  *  チケット MP-287（設定の煮詰め 12/10 ⑧）：公開試合は「試合弾」／プロトコル杯の開会式でクレインがあいさつ／アズールの班長ロウエナ
