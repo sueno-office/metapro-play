@@ -1945,7 +1945,7 @@ body.pc:not(.pgall).pg-robo #motions{display:grid;grid-template-columns:repeat(6
 <div id="shell">
 <aside id="side" aria-label="メニュー" data-l-aria>
   <div class="brand"><button id="navtog" data-nav="toggle" title="メニューを開く・たたむ" data-l-title aria-label="メニューを開く・たたむ" data-l-aria aria-expanded="true"><i></i><i></i><i></i></button>
-    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.164（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
+    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.165（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
   <nav id="pages" aria-label="ページ" data-l-aria>
     <button data-nav="story" id="nav-story" class="stog" title="ストーリー中と自由に組むを切りかえる" data-l-title><i data-ni="story"></i><span>ストーリー</span></button>
     <button data-pg="story" id="nav-stlist" class="sub" title="ストーリーの面の一覧：面を選んで始める" data-l-title><i data-ni="list"></i><span data-l>面を選ぶ</span></button>
@@ -21876,6 +21876,7 @@ function rescueSkip(id){var sy=st.story,i=storyIdx(id),s=R.storyStage(id),nx=R.S
  *   いちばん上の版が、画面の上の版の表示（page.html の「試作 vX」）と同じになるようにする（build.js が確かめる）
  * 見た版は端末に保存（localStorage の robo_seen_ver）。自動のテスト（Playwright など navigator.webdriver のとき）は自動で出さない（ほかの画面の確かめのじゃまをしないため） */
 var CHANGES=[
+{v:'v0.165',d:'2026-12-11',l:['3章の会話：開会式のクレイン、アズールの班長ロウエナ、「チームの手順」の説明を足しました。3-1 の相手（紫の砲撃機）と合っていなかった会話・めあてを直しました','プルーナー（緑）の背中にもエンブレムが付くようにしました','構えている間に銃が上下にずれていたのを直しました']},
 {v:'v0.164',d:'2026-12-11',l:['立会いAIの「盤面を封印します」は出さないようにしました（あとで演出に使うかも）','出撃の演出（シャッター）は、ストーリーの各章の最後の面だけにしました']},
 {v:'v0.163',d:'2026-12-11',l:['章のおわりに「請負の順位表」：あなたの会社（ドッグイヤー・ワークス）が陣営の中で順位を上げていきます。見本チームがある陣営は「⚔ 対戦」でそのまま戦えます']},
 {v:'v0.162',d:'2026-12-11',l:['1章をクリアすると、キットから挑戦状が届きます。1回戦ってみると、友だちにも挑戦状を送れることが分かります（「あとで」なら対戦の「✉ 挑戦状」に残ります）','試合の始まりに短い「出撃」の演出（クリックで飛ばせる。設定の「画面・カメラ」で あり／短く／なし）','ストーリーの面の始めに、立会いAIの「盤面を封印します」']},
@@ -34179,6 +34180,52 @@ var SE162={on:!/[?&]seal162=0/.test(location.search),force:/[?&]seal162=1/.test(
   '立会いAI':'Witness AI','盤面を封印します':'Sealing the board','この試合にしか使えない形です':'This setup is locked in for this match only.'
 };for(var k in T)if(!(k in LT.en))LT.en[k]=T[k];})();
 
+/* ---- v0.164 FX164（テストの見直しで見つかった不具合の直し。つまみ FX164・URL ?fix164=0 で止める＝直す前のまま） ----
+ * 1. プルーナー（緑・ghost）の背中にエンブレムが出ない（チケット「プルーナーの背中のエンブレム」・tools/ui_emblem95.py）
+ *    原因：v0.155 の作り直し（7i_pruner241.js の a＝細身の死神型）で、背中が「前へ倒れたくさびの胸の低い後ろ＋放熱の芯・ファン・刃（scarf・shk）」になり、
+ *      35e_emblem.js の embAnch が後ろから光線を当てても、平らで隠れない面（板が乗る広さ）が見つからない（刃・ファンには貼らない決まり EMB_NO）。
+ *    直し：a の形のときだけ、背中の付け先を決めて渡す。場所は放熱の芯の下・背骨の柱の後ろ（腰の上）。ファンと刃は隠さない。
+ *      板の後ろに暗い金属の小さな台座（取り付けの板）を付け、背骨の柱から生えているように見せる。台座はエンブレムの板の子（貼る場所を外すといっしょに消える。部品の形・描く回数は、エンブレムを背中に貼ったときだけ1つ増える）
+ *    b（重装の騎士型・?pruner241=b）は背中がマントと背負い箱でうまる。いまは既定の a だけ（b は使っていない）
+ * 2. 射撃の構えの間に銃が上下に 13〜16度ずれる（チケット「構えの銃の上下」・tools/ui_aim148.py。許す幅 6度）
+ *    原因：v0.153 で入った #36（70_anticip_x36.js・ANT）。体の傾き（lean：止まる・速さが変わるときのばね）・撃った反動（kick）・構えの腰落としを、
+ *      poseRobot の外側から体（o.body.rotation.z）に足す。v0.148 の AIM148（69zzzz_aim148.js）は内側で「銃の前腕を弾の向きへ水平に」向け直したあとなので、
+ *      その後に体が傾いた分だけ銃が上下にずれる（ANT を止めると 2度以内。v0.151 は 2度、v0.153 は 13度）
+ *    直し：いちばん外で、構えの間（gu）だけ、体が傾いたあとの親の向きで AIM148 と同じ向け直しをもう一度する。体の傾き・反り・沈みはそのまま（ANT の意図は残す）。
+ *      撃った反動は、銃口が少し上がる形で半分だけ残す（最大 約3.6度。大きい武器の反動のとき）
+ */
+var FX164={on:!/[?&]fix164=0/.test(typeof location!=='undefined'?location.search:'')};
+(function(){
+  if(typeof embAnch!=='function'||typeof roboEmb!=='function')return;
+  // 背中の付け先（胴 torso の部品の中の座標。胴の回す中心は [0,31,0]）：前の面が x=-3.3・高さ 36.4（ワールド）・まん中。向きは真後ろ
+  var BK={x:-3.3,y:36.4-31,sz:6.6,bd:2.4,pad:.9},GEO=null,MAT=null;
+  function on(o){return FX164.on&&o&&o.model==='ghost'&&typeof P241!=='undefined'&&P241.v==='a';}
+  var anch0=embAnch;
+  embAnch=function(model,M){var A=anch0(model,M);
+    if(!FX164.on||model!=='ghost'||typeof P241==='undefined'||P241.v!=='a'||(A.b&&A.b.length))return A;
+    return {s:A.s,c:A.c,b:[{k:'torso',p:new T.Vector3(BK.x,BK.y,0),n:new T.Vector3(-1,0,0),sz:BK.sz,off:.3,fx164:1}]};};
+  var emb0=roboEmb;
+  roboEmb=function(o){var k0=o&&o.embKey;emb0(o);if(!o||!o.embs||o.embKey===k0||!on(o))return;
+    o.embs.forEach(function(m){if(m.userData.emb!=='b')return;
+      if(!GEO){GEO=new T.BoxGeometry(BK.sz+BK.pad,BK.sz+BK.pad,BK.bd);MAT=new T.MeshLambertMaterial({color:0x353b44});}
+      var bk=new T.Mesh(GEO,MAT);bk.position.set(0,0,-.3-BK.bd/2);bk.userData.fx164=1;m.add(bk);});};
+})();
+
+/* 2. 構えの銃の向き（AIM148 のあとに ANT が体を傾けた分を、銃の前腕で打ち消す） */
+(function(){
+  var T3=window.THREE;if(typeof poseRobot!=='function'||!T3||typeof AIM148==='undefined')return;
+  var X=new T3.Vector3(1,0,0),D=new T3.Vector3(),QP=new T3.Quaternion(),QD=new T3.Quaternion(),QL=new T3.Quaternion();
+  var pr0=poseRobot;
+  poseRobot=function(o,b,fa,z,fk,tt){var r=pr0.apply(this,arguments);
+    try{var n=o&&o.n,arm=n&&n.armF_R,gu=o&&o.gu||0;
+      if(!FX164.on||!AIM148.on||!arm||!b||gu<=.01||o.dead||o.model==='cannon'||o.model==='gorilla'||!o.x36||typeof ANT==='undefined'||!ANT.on)return r;
+      var f=(fa||0)+(o.aimD||0)+(o.aimA||0),up=.5*ANT.kickR*(o.x36.kc||0);
+      D.set(Math.cos(f)*Math.cos(up),Math.sin(up),Math.sin(f)*Math.cos(up));
+      o.g.updateMatrixWorld(true);arm.parent.getWorldQuaternion(QP);QD.setFromUnitVectors(X,D);QL.copy(QP).invert().multiply(QD);
+      arm.quaternion.slerp(QL,Math.min(1,gu));}catch(e){}
+    return r;};
+})();
+
 /* ---- v0.164 試合の始まりの演出をしぼる（sueさん 12/11 14:02）：つまみ IN164・URL ?intro164=0 ----
  * 「封印しますの演出が長いからなしで。そのうち演出でつかうかも」→ 立会いAIの一言（SE162）を既定で出さない（作りは残す。?seal162=1 で出る）。
  * 「シャッターも各章の最後の実戦みたいなとこだけでいい」→ 出撃の演出（SO162）は、ストーリーの各章の最後の面（1-6・2-6・3-6・4-6…）だけで出す。
@@ -34195,6 +34242,66 @@ function in164Final(){try{var cur=st&&st.story&&st.story.cur;if(!cur)return fals
     if(src.indexOf("kind:'sortie'")<0)return;
     var w0=m.want;m.in164=1;m.want=function(rp){if(!w0.call(this,rp))return false;if(typeof SO162==='object'&&SO162.force)return true;return !!(rp&&rp.story)&&in164Final();};
   });}
+})();
+
+/* ---- v0.165 作業（team/v165c）3章の会話に決まった設定を足す。つまみ C3165（URL ?ch3talk165=0 で off＝v0.164 と同じ） ----
+ *  チケット MP-287（設定の煮詰め 12/10 ⑧）：公開試合は「試合弾」／プロトコル杯の開会式でクレインがあいさつ／アズールの班長ロウエナ
+ *  チケット MP-293（ロボアニメのお約束集 #9）：3機の連携（共有カウンタで同じ敵を狙う）を「チームの手順」と呼んで1回見せる。「合体」は使わない
+ *  正本：Notion「メタプロ 世界資料（設定書・正本）」・設定事典「ロウエナ・ピアス」・「ロボアニメのお約束集」（2026-12-11 に読んだ）
+ *  元のファイル（47_story.js ほか）は変えず、R.storyText() の中身を表示の前に差しかえる。★・面の数字・盤面は変えない。
+ *  ・3-1（3章の始めの会話）：はじめに開会式の中継を4行（地の文・クレイン・キット・社長）。クレインの「試合弾」で、公開試合の弾の決まりを見せる
+ *      （いまのコードに「公開試合」の呼び名はなかったので、開会式の中で「試合弾」を初めて出す）
+ *  ・3-4（3章で初めてのチーム戦＝レオと組む2対2）：ミュートが「チームの手順」を1行（3機の試合では共有カウンタで合図＝4-4 の伏線）
+ *      3章に3対3 の面はない（3対3 は 4-1 から）ので、3章で初めて味方と並ぶ面にした
+ *  ・3-5（アズール保障の水色が相手の2回戦）：班長ロウエナが会話の始めに2行＋キット1行、勝ったあとに1行
+ *  ・3-1 の古い文（v0.144b で相手が水色のバックラー→紫の据え撃ちに替わったのに残っていた）を、いまの相手に合わせる（司令塔の追加 12/11）
+ *  話す人：crane（クレイン）・rowena（ロウエナ）を R.SPEAKERS に足す（立ち絵はまだないので、頭文字の影＝46p_portraits.js の portraitEl）
+ *  確かめ：node tools/test_story.js（★・勝ちは変わらない）
+ */
+var C3165={on:!/[?&]ch3talk165=0(&|$)/.test(typeof location!=='undefined'?location.search||'':''),done:{}};
+(function(){if(!C3165.on)return;
+  try{
+    var SP=R.SPEAKERS;
+    if(SP&&!SP.crane)SP.crane={ja:'クレイン',en:'Crane',c:'#b23a48'};   // セス・クレイン（レッドカイト航空宇宙・杯の大口スポンサー）
+    if(SP&&!SP.rowena)SP.rowena={ja:'ロウエナ',en:'Rowena',c:'#4f7fd0'}; // ロウエナ・ピアス（アズール保障・第一警備班の班長。キットの元同僚）
+    var T=R.storyText('ja'),S=T&&T.st;if(!S)return;
+    function has(a,re){return (a||[]).some(function(x){return x&&re.test(x[1]||'');});}
+    // 3-1：開会式（3章の始め）。シロクマが届く会話の前に
+    var s1=S['3-1'];
+    if(s1&&s1.brief&&!has(s1.brief,/開会式/)){
+      s1.brief=[
+        ['narr','（事務所のモニター。プロトコル杯の開会式の中継。赤い旗が並んでいる）'],
+        ['crane','スポンサーのレッドカイト、クレインです。今年の杯も試合弾。けが人は出ません。どうぞ、いちばん強い手順を'],
+        ['kit','試合弾でも、当たればへこむんだけど','sigh'],
+        ['boss','スポンサーの社長か。ずいぶん若いな','hmm']
+      ].concat(s1.brief);C3165.done['3-1']=1;}
+    // 3-1 の古い文を、いまの相手（8zb_v144b.js で替わった「紫・据え撃ち」＝紫の砲撃機・長距離キャノン。星＝勝つ／耐久30％／耐久75％）に合わせる
+    //   前の相手（水色のバックラー・盾・散弾）のままだった：ミュートの「盾持ちの水色」・キットの「散弾」・めあて・負けたときの一言・星の助言
+    if(s1&&/紫/.test(s1.foe||'')){
+      s1.brief=s1.brief.map(function(x){
+        if(x&&x[0]==='mute'&&/盾持ちの水色/.test(x[1]))return ['mute','練習相手は、大会の砲撃機の紫です。持ち場から、長距離キャノンを撃ってきます。助言です。白の「攻撃」の中には「特殊」の四つ足ダッシュが入っています。走っている間は、受ける傷が半分です'].concat(x.slice(2));
+        if(x&&x[0]==='kit'&&/散弾/.test(x[1]))return ['kit',x[1].replace('散弾、けっこう痛いよ','キャノン、けっこう痛いよ')].concat(x.slice(2));
+        return x;});
+      if(/バックラー/.test(s1.goal||''))s1.goal=s1.goal.replace('バックラーを倒す','紫の砲撃機を倒す');
+      if(s1.lose)s1.lose=s1.lose.map(function(x){return x&&/散弾で削られて/.test(x[1])?[x[0],x[1].replace('散弾で削られて','キャノンで削られて')].concat(x.slice(2)):x;});
+      if(s1.hint)s1.hint=s1.hint.map(function(h){return /^星：耐久20以上で勝つ/.test(h)?'星：耐久を30％以上残して勝つ／75％以上残して勝つ':h;});
+      C3165.done['3-1fix']=1;}
+    // 3-4：チームの手順（はじめてのチーム戦）。レオの最後の一言の前に
+    var s4=S['3-4'];
+    if(s4&&s4.brief&&!has(s4.brief,/チームの手順/)){
+      var ln=['mute','味方と同じ敵を狙う手はずを「チームの手順」と呼びます。3機そろう試合では、共有カウンタで合図を合わせます'],b=s4.brief.slice(),k=b.length;
+      if(k&&b[k-1][0]==='leo')b.splice(k-1,0,ln);else b.push(ln);s4.brief=b;C3165.done['3-4']=1;}
+    // 3-5：アズールの班長ロウエナ（相手チームの班長）
+    var s5=S['3-5'];
+    if(s5&&s5.brief&&/水色/.test(s5.foe||'')&&!has(s5.brief,/ロウエナ/)){
+      s5.brief=[
+        ['rowena','アズール保障、第一警備班。班長のロウエナです。……キット？ まだ中古を直してるの'],
+        ['kit','直してる。名前も付けた','angry'],
+        ['rowena','壊れたら替える。それが一番安全よ。うちは班の全員が、同じ標準手順で守る']
+      ].concat(s5.brief);
+      if(s5.win&&!has(s5.win,/標準手順/))s5.win=s5.win.concat([['rowena','……想定外ね。標準手順に書き足しておくわ']]);
+      C3165.done['3-5']=1;}
+  }catch(e){}
 })();
 })();
 </script>
