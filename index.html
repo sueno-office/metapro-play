@@ -1945,7 +1945,7 @@ body.pc:not(.pgall).pg-robo #motions{display:grid;grid-template-columns:repeat(6
 <div id="shell">
 <aside id="side" aria-label="メニュー" data-l-aria>
   <div class="brand"><button id="navtog" data-nav="toggle" title="メニューを開く・たたむ" data-l-title aria-label="メニューを開く・たたむ" data-l-aria aria-expanded="true"><i></i><i></i><i></i></button>
-    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.167（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
+    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.168（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
   <nav id="pages" aria-label="ページ" data-l-aria>
     <button data-nav="story" id="nav-story" class="stog" title="ストーリー中と自由に組むを切りかえる" data-l-title><i data-ni="story"></i><span>ストーリー</span></button>
     <button data-pg="story" id="nav-stlist" class="sub" title="ストーリーの面の一覧：面を選んで始める" data-l-title><i data-ni="list"></i><span data-l>面を選ぶ</span></button>
@@ -21933,6 +21933,7 @@ function rescueSkip(id){var sy=st.story,i=storyIdx(id),s=R.storyStage(id),nx=R.S
  *   いちばん上の版が、画面の上の版の表示（page.html の「試作 vX」）と同じになるようにする（build.js が確かめる）
  * 見た版は端末に保存（localStorage の robo_seen_ver）。自動のテスト（Playwright など navigator.webdriver のとき）は自動で出さない（ほかの画面の確かめのじゃまをしないため） */
 var CHANGES=[
+{v:'v0.168',d:'2026-12-11',l:['4-3 の始めに、塗装も番号もない「ブランク」がずらりと並ぶ場面（押すと飛ばせます）','英語表示の人名・陣営名・機体名を設定事典の英語名に（Kit・Holt・Dog-Ear Works・Chick など）']},
 {v:'v0.167',d:'2026-12-11',l:['4-6 の最終決戦で、鉱山連合のガント親方がアンヴィルを貸してくれます（味方として一緒に戦う。中は直せません）','英語表示で日本語のまま出ていた画面の言葉（挑戦状・順位表・決め手・設定・メモなど）を英語にしました']},
 {v:'v0.166',d:'2026-12-11',l:['設定の窓が英語表示でスクロールしていたのを直しました（「その他」を横に並べ、入りきらないときは行を詰めます）']},
 {v:'v0.165',d:'2026-12-11',l:['3章の会話：開会式のクレイン、アズールの班長ロウエナ、「チームの手順」の説明を足しました。3-1 の相手（紫の砲撃機）と合っていなかった会話・めあてを直しました','プルーナー（緑）の背中にもエンブレムが付くようにしました','構えている間に銃が上下にずれていたのを直しました']},
@@ -33769,6 +33770,105 @@ function clBtn(){var box=$('rgb-sh');if(!box)return;var b=$('rclip');
   '#cl158bar .btn{width:auto;margin:0;padding:4px 12px;font-size:12px;flex:0 0 auto}'
 ].join('\n');document.head.appendChild(s);})();
 
+/* ---- v0.168 作業（team/v168b・チケット MP-288「設定事典の英語名を画面の訳語の表へ」）：つまみ NM168・URL ?names168=0 で off ----
+ * 英語表示で日本語のまま出ていた人名・陣営名・機体名・用語を、Notion の DB_30.02_設定事典の「英語名」の列（2026-12-11 に読んだもの）で訳す。
+ * 設定事典に英語名がない名前（隣町の請負屋・面の名前・第1章／第2章の章の名前など）は訳さない（自分で作らない。司令塔が決める）。
+ * ①訳語の表（LT.en）に足す。このファイルは 7t_firstch162.js（読みこみのときに L('キット') を呼ぶ）より前に読まれるように 7s9 の名前にしてある。
+ *   すでに表にある文は上書きしない。ただし前の版（EN167）で、英語の文の中に日本語の名前が残っていたもの（「キット's Practice Mech」など）は、この表の訳を先に入れて勝たせる。
+ * ②表の英語の文の中に残っている日本語の名前を、英語名に置きかえる（全部のスクリプトを読んだあと。英語の表だけ。日本語の表は触らない）。
+ * ③会話の話す人の名前（R.speakerName）：英語表示のときは英語名（SPEAKERS の en）を返す。会話の文そのものは訳さない（別の作業）。
+ * ④順位表の陣営のマーク（rk163Mark）の1文字：英語表示のときは英語名の頭文字（英語名がない陣営は日本語の1文字のまま。「？」はそのまま）。
+ * ⑤英語の文の中に、名前だけ日本語が残っている画面の文字（例 "From: キット"・"After 第3章 プロトコル杯 · …"）は、名前の部分を置きかえる。
+ *   名前を置きかえたあと日本語が1文字も残らないときだけ置きかえる（ほかの日本語が混ざる文は触らない）。日本語に戻すと元に戻す。
+ * 日本語表示は何も変えない。元のファイルは変えない。
+ */
+var NM168={on:!/[?&]names168=0(&|$)/.test(typeof location!=='undefined'?location.search||'':'')};
+(function(){
+  if(!NM168.on||typeof LT==='undefined')return;
+  /* 設定事典の英語名（名前 → 英語名）。画面で使う呼び方（短い名前）は、設定事典の英語名の同じ部分を使う */
+  var N={
+    /* 人物 */
+    'キット':'Kit',                       // キット・ラーセン → Kit Larsen
+    '社長':'Holt',                        // バーナード・ホルト（社長）→ Bernard Holt（話す人の名前はクレイン・ロウエナと同じく名字か名前の1つ）
+    'ガント親方':'Gant',                  // ガント親方 → Gant
+    'クレイン':'Crane',                   // セス・クレイン → Seth Crane
+    'ロウエナ':'Rowena',                  // ロウエナ・ピアス → Rowena Pierce
+    'レオ':'Leo','ピップ':'Pip','ヨミ':'Yomi','ミュート':'MUTE','イネス':'Ines','ヴェラ':'Vera',
+    /* 陣営 */
+    'ドッグイヤー・ワークス':'Dog-Ear Works','鉱山連合':'Deeplode Mining Union','ディープロード鉱業連合':'Deeplode Mining Union',
+    'レッドカイト':'Redkite','レッドカイト航空宇宙':'Redkite Aerospace','ブランク':'Blank','アズール':'Azure','アズール保障':'Azure Assurance',
+    'グリーンベルト営林':'Greenbelt Forestry','ホワイトドック荷役組合':'Whitedock Stevedores','条約検査団':'Treaty Inspectorate','スパークプラグ':'Sparkplug','フィンチ工業':'Finch Industrial',
+    /* 機体 */
+    'ヒヨコ':'Chick','カニ':'Crab','シロクマ':'Polar','アンヴィル':'Anvil','ダート':'Dart','フィンチ':'Finch','ガント親方のアンヴィル':'Gant\'s Anvil',
+    /* 用語 */
+    'プロトコル杯':'Protocol Cup','公民館カップ':'Community Hall Cup'
+  };
+  /* 名前の入った文（L() で引かれる文。前の版の訳に日本語の名前が残っていたもの・4-6 のガント親方の札） */
+  var S={
+    'キットの練習機':'Kit\'s Practice Mech',
+    'ヒヨコで、もう1回勝てる？ 1対1、1回だけ':'Think you can win with Chick again? 1 vs 1, just once',
+    'うちの会社。社長とキットとあなた':'Our company: Holt, Kit, and you',
+    '第3章 プロトコル杯':'Chapter 3: Protocol Cup',
+    '味方：ガント親方のアンヴィル（紫の砲撃機・後ろから撃つ）':'Ally: Gant\'s Anvil (purple artillery mech, fires from behind)',
+    '盤面はガント親方が書いたまま。直せません':'Board as Gant wrote it. Can\'t be edited',
+    '4-6 だけの味方。自分の3機がみんなこわれたら負け（アンヴィルだけ残っても勝ちにならない）':'Ally for 4-6 only. You lose if all 3 of your mechs are destroyed (Anvil surviving alone doesn\'t count)'
+  };
+  /* 画面の文字の中で置きかえる名前（長いものから）。章の名前は設定事典にある用語（プロトコル杯）だけ */
+  var P={'第3章 プロトコル杯':'Chapter 3: Protocol Cup'};for(var k in N)P[k]=N[k];
+  LT.en=LT.en||{};var added=0,fixed=0;
+  for(var a in N)if(!Object.prototype.hasOwnProperty.call(LT.en,a)){LT.en[a]=N[a];added++;}
+  for(var b in S){if(!Object.prototype.hasOwnProperty.call(LT.en,b))added++;LT.en[b]=S[b];}
+  if(typeof LTS!=='undefined')LTS=null;
+  NM168.N=N;NM168.S=S;NM168.added=added;
+  var J=/[぀-ヺー-ヿ㐀-鿿]/,KEYS=Object.keys(P).sort(function(x,y){return y.length-x.length;});
+  /* 英語の文の中の日本語の名前を置きかえる。置きかえたあと日本語が残るなら null */
+  function sub(s){if(!s||!J.test(s))return null;var t=s;KEYS.forEach(function(k){if(t.indexOf(k)>=0)t=t.split(k).join(P[k]);});return (t!==s&&!J.test(t))?t:null;}
+  NM168.sub=sub;
+  /* ② 表の英語の文に残っている名前（全部のスクリプトのあと） */
+  function fixTable(){var tb=LT.en;for(var k in tb){var v=tb[k];
+      if(typeof v==='string'){var w=sub(v);if(w!=null){tb[k]=w;fixed++;}}
+      else if(v&&typeof v==='object'){['t','s'].forEach(function(q){if(typeof v[q]==='string'){var w2=sub(v[q]);if(w2!=null){v[q]=w2;fixed++;}}});}}
+    try{if(typeof EN167!=='undefined'&&EN167.T)for(var k2 in EN167.T){var v2=EN167.T[k2];if(typeof v2==='string'){var w3=sub(v2);if(w3!=null)EN167.T[k2]=w3;}}}catch(e){}
+    if(typeof LTS!=='undefined')LTS=null;NM168.fixed=fixed;}
+  /* ③ 話す人の名前 */
+  function speakers(){try{if(typeof R==='undefined'||!R.SPEAKERS)return;var SP=R.SPEAKERS,EN={boss:'Holt',kit:'Kit',mute:'MUTE',leo:'Leo',gant:'Gant',crane:'Crane',rowena:'Rowena'};
+      for(var id in EN)if(SP[id]&&SP[id].en==null)SP[id].en=EN[id];
+      if(!R.speakerName.nm168){var o=R.speakerName,f=function(who,lang){return o(who,lang||(typeof LANG!=='undefined'&&LANG!=='ja'?LANG:'ja'));};f.nm168=1;R.speakerName=f;}}catch(e){}}
+  speakers();
+  /* ④ 陣営のマークの1文字（MK＝頭文字では重なるもの） */
+  var MK={mine:'M'};
+  function marks(){if(typeof rk163Mark!=='function'||rk163Mark.nm168||typeof RK163==='undefined')return;var o=rk163Mark;
+    rk163Mark=function(id,px){var f=RK163.F[id]||RK163.F.blank;if(typeof LANG==='undefined'||LANG==='ja'||!f||!J.test(f.t||''))return o(id,px);
+      var e=L(f.n),c=MK[id]||(/^[A-Za-z]/.test(e||'')?e.charAt(0).toUpperCase():null);if(!c)return o(id,px);var t0=f.t;f.t=c;try{return o(id,px);}finally{f.t=t0;}};
+    rk163Mark.nm168=1;}
+  /* ⑥ nm143 に置きかえさせない言い回し（英語の文の中） */
+  var KEEP=['the purple artillery mech'];
+  function keep(){if(typeof nm143!=='function'||nm143.nm168)return;var o=nm143;
+    nm143=function(s){if(typeof s!=='string'||!s||typeof LANG==='undefined'||LANG==='ja')return o(s);var held=[],t=s;
+      KEEP.forEach(function(k,i){if(t.indexOf(k)>=0){held.push(i);t=t.split(k).join('\u0001'+i+'\u0002');}});if(!held.length)return o(s);
+      var r=o(t);return typeof r==='string'?r.replace(/\u0001(\d+)\u0002/g,function(m,i){return KEEP[+i];}):r;};
+    nm143.nm168=1;}
+  /* ⑤ 画面の文字 */
+  var orig=[],busy=false;
+  function skip(e){for(var x=e;x;x=x.parentElement){var g=x.tagName;if(g==='SCRIPT'||g==='STYLE'||g==='TEXTAREA'||g==='INPUT'||x.isContentEditable)return true;if(x===document.body)break;}return false;}
+  function doText(n){var p=n.parentElement;if(!p||skip(p))return;var v=sub(n.nodeValue||'');if(v==null)return;orig.push([n,n.nodeValue,null]);n.nodeValue=v;}
+  function doAttr(e){['title','placeholder','aria-label'].forEach(function(at){var s=e.getAttribute&&e.getAttribute(at);if(!s||!J.test(s))return;var v=sub(s);if(v==null)return;orig.push([e,s,at]);e.setAttribute(at,v);});}
+  function walk(r){if(!r)return;if(r.nodeType===3){doText(r);return;}if(r.nodeType!==1||/^(SCRIPT|STYLE|TEXTAREA)$/.test(r.tagName))return;doAttr(r);
+    var w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT,null),n;while(n=w.nextNode()){if(n.nodeType===3)doText(n);else doAttr(n);}}
+  function run(recs){if(typeof LANG==='undefined'||LANG==='ja'||busy)return;busy=true;try{
+      if(!recs)walk(document.body);else recs.forEach(function(r){if(r.type==='characterData')doText(r.target);else if(r.type==='attributes')doAttr(r.target);else for(var i=0;i<r.addedNodes.length;i++)walk(r.addedNodes[i]);});
+      if(orig.length>4000)orig=orig.filter(function(x){return x[0].isConnected;});}catch(e){}finally{busy=false;}}
+  function restore(){for(var i=orig.length-1;i>=0;i--){var x=orig[i];try{if(x[2])x[0].setAttribute(x[2],x[1]);else x[0].nodeValue=x[1];}catch(e){}}orig=[];}
+  NM168.run=run;
+  var obs=null;
+  function watch(){if(obs||!window.MutationObserver||!document.body)return;obs=new MutationObserver(function(r){run(r);});
+    obs.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['title','placeholder','aria-label']});}
+  function start(){fixTable();speakers();marks();keep();
+    if(typeof langSet==='function'&&!langSet.nm168){var ls0=langSet;langSet=function(l){var was=LANG;if(l==='ja'&&was!=='ja')restore();ls0(l);if(LANG!=='ja'){run();watch();}};langSet.nm168=1;}
+    if(LANG!=='ja'){run();watch();}}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else setTimeout(start,0);
+})();
+
 /* ---- v0.161 挑戦状の「📤 共有」が反応しない（sueさん 12/11 12:13）：つまみ SH161・URL ?share161=0 ----
  * claude.ai のアーティファクト（iframe の中）では navigator.share が拒否され、元の作り（7p_challenge158）は失敗を黙って捨てていた。
  * 共有を「タイトル・短い文・リンク」で呼び、拒否・未対応のときは文をコピーして、その旨を出す（ユーザーが自分で閉じたときは何もしない）。
@@ -34302,6 +34402,126 @@ function in164Final(){try{var cur=st&&st.story&&st.story.cur;if(!cur)return fals
     var w0=m.want;m.in164=1;m.want=function(rp){if(!w0.call(this,rp))return false;if(typeof SO162==='object'&&SO162.force)return true;return !!(rp&&rp.story)&&in164Final();};
   });}
 })();
+
+/* ---- v0.168 作業（team/v168a。チケット MP-285「4-3：ブランクがずらりと並ぶ絵」・決定「設定の煮詰め 12/10 ⑥」・ロボアニメのお約束 #8「敵の量産機がずらりと並ぶ」） ----
+ *  つまみ BK168・URL ?blank168=0 で止める（v0.167 のまま）
+ *  ・4-3 の会話（ブリーフィング）の前に、灰色・番号なしの6機種（ブランク）が3列にずらりと並ぶ場面を約3.6秒見せる。カメラが低い所から横にゆっくり流れる
+ *    → 会話へ。会話の間は、最後の絵を暗くして背景に残す（会話を閉じると消える）
+ *  ・今ある3Dの機体の形（mkRobot。機体を選ぶ所の絵 37b_bodypick114.js と同じ作り）を灰色の見た目で並べるだけ。新しい素材は使わない。
+ *    WebGL は場面のあいだだけ1つ作り、会話を閉じたら片づける
+ *  ・押す・キーで飛ばせる（飛ばすと、すぐ会話へ。背景の絵は残る）
+ *  ・1回見たら（端末に覚える localStorage robo_blank168）、次からは流れる場面を飛ばし、止まった絵を会話の背景に出すだけ（短く）
+ *  ・会話：4-3 のブリーフィング（ミュート「前方に機体。……白紙です」）の前にキット、あとに社長の2行を足す（ここで足すだけ。エンジンの文は変えない）
+ *  ・自動のテスト（?dbg・navigator.webdriver）では出さない（行も足さない）。?blank168=1 で、そのときも出す
+ *  ・ストーリーの★・面の数字・相手・盤面は変えない（会話の行と、見た目だけ）
+ *  元のファイルは変えない。46_story.js の talk を外から包む
+ */
+var BK168={on:!/[?&]blank168=0(&|$)/.test(location.search),force:/[?&]blank168=1(&|$)/.test(location.search),
+  id:'4-3',D:3600,rows:[{z:0,n:9,dx:0},{z:-120,n:10,dx:-48},{z:-240,n:11,dx:0},{z:-360,n:12,dx:-48}],gap:96,
+  kit:['kit','……全部、同じ顔。何機いるの、これ','sigh'],boss:['boss','数にのまれるな。向かってくるのは前の3機だ'],
+  gl:null,raf:0,tk:0};
+function bk168Auto(){try{return /[?&]dbg(&|=|$)/.test(location.search)||!!navigator.webdriver;}catch(e){return false;}}
+function bk168Seen(){try{return localStorage.getItem('robo_blank168')==='1';}catch(e){return false;}}
+function bk168SetSeen(){try{localStorage.setItem('robo_blank168','1');}catch(e){}}
+function bk168Want(){return BK168.on&&(!bk168Auto()||BK168.force)&&typeof T!=='undefined'&&!!T&&typeof mkRobot==='function';}
+// 並べる機体の形（6機種を、となりが同じにならないように並べる）
+function bk168Kinds(){var l=(typeof bodyAll==='function'?bodyAll():R.BODY_IDS).filter(function(k){return !!R.BODIES[k];});return l.length?l:[R.BODY0];}
+// 場面を作る（WebGL を1つ）。うまくいかなければ null
+function bk168Make(){
+  var wr=$('app')||document.body,box=el('div','');box.id='bk168';
+  var cv=document.createElement('canvas');box.appendChild(cv);
+  box.appendChild(el('div','bk168bar t'));box.appendChild(el('div','bk168bar b'));
+  var hint=el('div','bk168hint',L('押すと飛ばせます'));box.appendChild(hint);
+  wr.appendChild(box);
+  var rn=null;
+  try{rn=new T.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});}catch(e){box.remove();return null;}
+  var pr=Math.min(1.5,window.devicePixelRatio||1);rn.setPixelRatio(pr);
+  rn.outputColorSpace=T.SRGBColorSpace;rn.toneMapping=T.ACESFilmicToneMapping;rn.toneMappingExposure=1.0;
+  var sc=new T.Scene(),bg=0x1a1f25;sc.background=new T.Color(bg);sc.fog=new T.Fog(bg,380,1500);
+  var cam=new T.PerspectiveCamera(32,1,1,5000);
+  sc.add(new T.HemisphereLight(0xc9d3df,0x2b2a24,.75*LX));
+  var kl=new T.DirectionalLight(0xfff0d8,1.0*LX);kl.position.set(-160,220,320);sc.add(kl);
+  var rl=new T.DirectionalLight(0x86b4ff,.7*LX);rl.position.set(120,90,-300);sc.add(rl);
+  var objs=[],mats=[],geos=[];
+  // 地面（森の中の開けた場所）と、奥の木の影
+  var gm=new T.MeshLambertMaterial({color:0x2b3129}),gg=new T.PlaneGeometry(6000,3000);mats.push(gm);geos.push(gg);
+  var gd=new T.Mesh(gg,gm);gd.rotation.x=-Math.PI/2;gd.position.z=-600;sc.add(gd);
+  var tm=new T.MeshLambertMaterial({color:0x1d2a20}),tg=new T.ConeGeometry(38,190,7);mats.push(tm);geos.push(tg);
+  for(var i=0;i<34;i++){var tr=new T.Mesh(tg,tm),s=.7+((i*37)%10)/14;tr.scale.set(s,s*(.9+((i*13)%7)/10),s);tr.position.set(-1100+i*68+((i*53)%40),95*s,-520-((i*29)%5)*45);sc.add(tr);}
+  // 機体（灰色・番号なし。4-3 の相手と同じ灰色 63_story_ch3.js・8za_v144story.js）
+  var look=R.lookNorm({c:{al:'#6c727b',sh:'#3a3f47',hd:'#3a3f47',gl:'#d8d6cc'}}),kinds=bk168Kinds(),c=0,mid=null;
+  BK168.rows.forEach(function(rw,ri){
+    for(var j=0;j<rw.n;j++){var k=kinds[(j*5+ri*2+c)%kinds.length],o=null;
+      try{o=mkRobot(1,k,{look:look,scene:sc,plain:true,lite:ri>0});}catch(e){o=null;}
+      if(!o)continue;bk168Blank(o);var b=pvBot(k);o.ph=(j*1.7+ri)%6.28;for(var q=0;q<16;q++)poseRobot(o,b,0,0,1,0);
+      o.g.position.set((j-(rw.n-1)/2)*BK168.gap+rw.dx,0,rw.z);o.g.rotation.y=-Math.PI/2;objs.push(o);}
+    c+=1;});
+  var g={box:box,cv:cv,rn:rn,sc:sc,cam:cam,objs:objs,mats:mats,geos:geos,t0:0,w:0,h:0,hint:hint};
+  bk168Fit(g);return g;}
+function bk168Fit(g){var w=window.innerWidth,h=window.innerHeight;if(g.w===w&&g.h===h)return;g.w=w;g.h=h;g.rn.setSize(w,h,false);g.cam.aspect=w/Math.max(1,h);
+  // 縦長の画面（スマホ）は、横に入る機体が少ないので、少し引いて画角を広く
+  g.cam.fov=g.cam.aspect<1?60:g.cam.aspect<1.4?38:32;g.cam.updateProjectionMatrix();}
+// カメラ：k＝0→1。左から右へ横に流れる（低い所から見上げ気味に、少し斜め）
+function bk168Cam(g,k){var e=k<0?0:k>1?1:k,s=e*.6+(e<.5?2*e*e:1-Math.pow(-2*e+2,2)/2)*.4,x=-190+380*s,cam=g.cam;
+  var far=g.cam.aspect<1?1.1:1;cam.position.set(x,95+15*e,(400+40*(1-e))*far);cam.lookAt(x+40,40,-130);}
+// 灰色の「白紙」の模様：機体の模様（25_model_base.js の makeAtlas）から、番号の札としま模様を消した写し（模様ごとに1つ・使い回す）
+var BK168TX=[];
+function bk168Tex(tx){if(!tx||!tx.image)return tx;for(var i=0;i<BK168TX.length;i++)if(BK168TX[i][0]===tx)return BK168TX[i][1];
+  var r=tx;try{var TL=BaseModel.get().kit.TL,im=tx.image,S=im.width/4,cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;var g=cv.getContext('2d');g.drawImage(im,0,0);
+    var at=function(i){return [(i%4)*S,((i/4)|0)*S];},pl=at(TL.plain);
+    [TL.num,TL.hazard,TL.label].forEach(function(i){if(i==null)return;var q=at(i);g.drawImage(im,pl[0],pl[1],S,S,q[0],q[1],S,S);});
+    r=new T.CanvasTexture(cv);r.colorSpace=tx.colorSpace;r.anisotropy=tx.anisotropy;r.flipY=tx.flipY;r.wrapS=tx.wrapS;r.wrapT=tx.wrapT;}catch(e){r=tx;}
+  BK168TX.push([tx,r]);return r;}
+function bk168Blank(o){try{var t=bk168Tex(o.M&&o.M.atlas);if(t){o.mH.map=t;o.mL.map=t;o.mH.needsUpdate=true;o.mL.needsUpdate=true;}}catch(e){}}
+function bk168Draw(g,k){bk168Fit(g);bk168Cam(g,k);g.rn.render(g.sc,g.cam);}
+function bk168Free(){var g=BK168.gl;BK168.gl=null;if(BK168.raf)cancelAnimationFrame(BK168.raf);BK168.raf=0;if(!g)return;
+  try{g.objs.forEach(function(o){if(o.g&&o.g.parent)o.g.parent.remove(o.g);roboDispose(o);});}catch(e){}
+  g.mats.forEach(function(m){try{m.dispose();}catch(e){}});g.geos.forEach(function(x){try{x.dispose();}catch(e){}});
+  try{g.rn.dispose();if(g.rn.forceContextLoss)g.rn.forceContextLoss();}catch(e){}
+  if(g.box&&g.box.parentNode)g.box.parentNode.removeChild(g.box);document.body.classList.remove('bk168on','bk168bg');}
+// 流れる場面（full）→ next。short は止まった絵だけ出してすぐ next
+function bk168Play(full,next){
+  bk168Free();var g=bk168Make();if(!g){next();return;}BK168.gl=g;document.body.classList.add('bk168on');
+  var done=false,fin=function(){if(done)return;done=true;if(BK168.raf)cancelAnimationFrame(BK168.raf);BK168.raf=0;
+    document.removeEventListener('click',sk,true);document.removeEventListener('keydown',sk,true);window.removeEventListener('resize',rz);
+    try{bk168Draw(g,1);}catch(e){}document.body.classList.add('bk168bg');bk168SetSeen();next();};
+  var sk=function(e){if(done||BK168.gl!==g)return;if(e.type==='keydown'&&(e.ctrlKey||e.metaKey||e.altKey||['Shift','Control','Alt','Meta','Tab','CapsLock'].indexOf(e.key)>=0))return;
+    e.preventDefault();e.stopPropagation();fin();};
+  var rz=function(){if(BK168.gl===g&&done)try{bk168Draw(g,1);}catch(e){}};
+  window.addEventListener('resize',rz);
+  if(!full){fin();return;}
+  document.addEventListener('click',sk,true);document.addEventListener('keydown',sk,true);
+  var loop=function(ts){if(BK168.gl!==g||done)return;if(!g.t0)g.t0=ts;var t=ts-g.t0;BK168.t=t;
+    try{bk168Draw(g,t/BK168.D);}catch(e){fin();return;}
+    if(t>=BK168.D){fin();return;}BK168.raf=requestAnimationFrame(loop);};
+  BK168.raf=requestAnimationFrame(loop);}
+// 46_story.js の talk を包む：4-3 のブリーフィング（エンジンの文の行と同じもの）が入っていたら、行を足して、場面のあとで会話へ
+(function(){if(!BK168.on||typeof talk!=='function')return;
+  var tk0=talk;talk=function(lines,done){var a=arguments,self=this;
+    if(BK168.gl&&!BK168.busy)bk168Free();// ほかの会話が始まったら片づける
+    var br=null;try{br=R.storyText().st[BK168.id].brief;}catch(e){}
+    var hit=br&&br.length&&lines&&lines.indexOf(br[0])>=0;
+    if(!hit||!bk168Want())return tk0.apply(self,a);
+    var l=lines.slice(),at=l.indexOf(br[0]);l.splice(at,0,BK168.kit);l.splice(at+1+br.length,0,BK168.boss);
+    var d2=function(){bk168Free();if(done)done.apply(this,arguments);};
+    var full=!bk168Seen();BK168.busy=1;
+    bk168Play(full,function(){BK168.busy=0;tk0.call(self,l,d2);});};
+})();
+(function(){if(!BK168.on)return;var cs=document.createElement('style');cs.textContent=[
+  '#bk168{position:fixed;inset:0;z-index:199;background:#1a1f25;overflow:hidden;cursor:pointer}',
+  '#bk168 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}',
+  '#bk168 .bk168bar{position:absolute;left:0;right:0;height:9%;background:#000;transition:transform .5s ease}',
+  '#bk168 .bk168bar.t{top:0}#bk168 .bk168bar.b{bottom:0}',
+  '#bk168 .bk168hint{position:absolute;right:14px;bottom:calc(9% + 8px);font-size:12px;color:#c8d0dc;opacity:.7;letter-spacing:.08em}',
+  // 会話の間：絵を少し暗くして背景に（帯は引っこめる）。会話の幕は上を薄く、文の欄のまわりだけ暗く
+  'body.bk168bg #bk168 canvas{filter:brightness(.62) saturate(.8)}',
+  'body.bk168bg #bk168 .bk168bar.t{transform:translateY(-100%)}body.bk168bg #bk168 .bk168bar.b{transform:translateY(100%)}body.bk168bg #bk168 .bk168hint{display:none}',
+  // 縦長（スマホ）は、並んだ機体が会話の欄に隠れないように、絵を上へずらす
+  '@media (max-aspect-ratio:1/1){body.bk168bg #bk168 canvas{transform:translateY(-24%)}}',
+  'body.bk168bg #talk{background:linear-gradient(180deg,rgba(6,9,14,.08) 0%,rgba(6,9,14,.2) 45%,rgba(6,9,14,.78) 100%)}'
+].join('');document.head.appendChild(cs);})();
+// 英語の訳（05_lang.js の LT.en に足す）
+(function(){if(typeof LT==='undefined'||!LT.en)return;var X={'押すと飛ばせます':'Tap to skip'};for(var k in X)if(!(k in LT.en))LT.en[k]=X[k];})();
 
 /* ---- v0.167 作業（team/v167b）英語表示で日本語のまま出ていた画面の部品の訳：つまみ EN167・URL ?en167=0 で off ----
  * 拾い方：tools/en_scan167.py（?lang=en で各画面を開き、見えている日本語を集める）。ストーリーの会話文・面と章の名前・陣営と人の名前は別の作業なので訳さない。
