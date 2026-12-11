@@ -1945,7 +1945,7 @@ body.pc:not(.pgall).pg-robo #motions{display:grid;grid-template-columns:repeat(6
 <div id="shell">
 <aside id="side" aria-label="メニュー" data-l-aria>
   <div class="brand"><button id="navtog" data-nav="toggle" title="メニューを開く・たたむ" data-l-title aria-label="メニューを開く・たたむ" data-l-aria aria-expanded="true"><i></i><i></i><i></i></button>
-    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.169（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
+    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.170（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
   <nav id="pages" aria-label="ページ" data-l-aria>
     <button data-nav="story" id="nav-story" class="stog" title="ストーリー中と自由に組むを切りかえる" data-l-title><i data-ni="story"></i><span>ストーリー</span></button>
     <button data-pg="story" id="nav-stlist" class="sub" title="ストーリーの面の一覧：面を選んで始める" data-l-title><i data-ni="list"></i><span data-l>面を選ぶ</span></button>
@@ -21933,6 +21933,7 @@ function rescueSkip(id){var sy=st.story,i=storyIdx(id),s=R.storyStage(id),nx=R.S
  *   いちばん上の版が、画面の上の版の表示（page.html の「試作 vX」）と同じになるようにする（build.js が確かめる）
  * 見た版は端末に保存（localStorage の robo_seen_ver）。自動のテスト（Playwright など navigator.webdriver のとき）は自動で出さない（ほかの画面の確かめのじゃまをしないため） */
 var CHANGES=[
+{v:'v0.170',d:'2026-12-11',l:['キットの挑戦状を少しやさしく（1章をふつうに終えた盤面で勝ったり負けたり）。2回続けて負けると、キットが一言ヒントと「おすすめで受けてみる」を出します','挑戦状で負けたあと、どこから直しに行っても「▶ 挑戦状の相手ともう1回」ですぐ再挑戦できます。返す挑戦状は、その試合の人数で作ります','体験版の 2-2 のあとは「体験版のつづき：実戦・挑戦状へ」。挑戦状のカードは描いている間「描いています…」と出し、描けないときは写真なしのカードを出します']},
 {v:'v0.169',d:'2026-12-11',l:['挑戦状は、ストーリーで作った自分の盤面でも受けられるようになりました（いちばん上に出ます）。おすすめチームで受けたときは「おすすめで勝った」と分かるようにしました','負けたあとの「直す所を見る」で、戦った盤面を開いてそのチップを光らせ、直したら同じ挑戦状にもう1回挑めます','実戦のヒントを、あなたの今の盤面の数字に合わせて出すようにしました（「いま 150 → 450」など）','会話の1ページ目が飛ばされることがあったのを直しました']},
 {v:'v0.168',d:'2026-12-11',l:['4-3 の始めに、塗装も番号もない「ブランク」がずらりと並ぶ場面（押すと飛ばせます）','英語表示の人名・陣営名・機体名を設定事典の英語名に（Kit・Holt・Dog-Ear Works・Chick など）']},
 {v:'v0.167',d:'2026-12-11',l:['4-6 の最終決戦で、鉱山連合のガント親方がアンヴィルを貸してくれます（味方として一緒に戦う。中は直せません）','英語表示で日本語のまま出ていた画面の言葉（挑戦状・順位表・決め手・設定・メモなど）を英語にしました']},
@@ -34526,6 +34527,95 @@ function in164Final(){try{var cur=st&&st.story&&st.story.cur;if(!cur)return fals
   });}
 })();
 
+/* ---- v0.170 作業（team/v170b・ブラインドテスト v0.169 の迷い ③・⑤ とそのほか）。つまみ FB170（URL ?fix170=0 で off＝v0.169 と同じ） ----
+ *  元のファイルは変えず、外から包む。確かめ：python3 tools/ui_fix170.py（dist/friend.html・PC 2サイズ＋スマホ）
+ *  1. 返した挑戦状のカードの絵が壊れて「相手チームの3機」の文字だけが出る（受けた側の挑戦状の窓 #ch158img）
+ *     起きていたこと：窓の <img> は、カードの絵（3D の集合写真＋QR を描いて PNG にする。tcRedraw → tcBuild）ができるまで src が空。
+ *       大きさ（16:9）だけ決まった空の img は、ブラウザが「壊れた画像」の印と alt の文字を出す。絵づくりが遅い（3機・ソフト描画の端末・重いとき）と
+ *       その間ずっと壊れて見え、絵づくりが失敗（ready=0）したら、そのまま直らない（作り直しも代わりの絵もなかった）。
+ *       コード自体は正しい（challenge2 の「ともだち隊」3機も、challenge1 の「ヒヨコ組」1機も、読んで描くと絵が出る）。1機のカードは描くのが軽く、早く出ていた。
+ *     直し：絵ができるまでは「カードを描いています…」の札（チーム名・機体の色の丸）を重ねて、壊れた印は見せない。
+ *       できたら（img が読みこめたら）絵に差しかえる。失敗・img が読めない・8秒たってもできないときは、3D の写真なしのカード（QR・名前はあり）を描き直す。
+ *       それもできなければ、札のまま「カードの絵は出せませんでした（対戦はできます）」。
+ *  2. 体験版：2-2 のあと、左の札が「📖 2-3 の続き ▶」、上が「▶ ストーリーの続きへ 2-3」（2-3 は製品版だけ）→ 行き先が分からない
+ *     直し：体験版で 2-2 まで勝ち、次（2-3）が鍵のときは、左の札を「📖 体験版のつづき ▶」（下の行「実戦・挑戦状へ進む」。札の幅に入る長さ）、
+ *       上のボタンを「▶ 体験版のつづき（実戦・挑戦状）」に。押すと いつもどおり体験版のおわりの窓（tr145-end。69zzx_trial145.js の storyEnter）。
+ *       おわりの窓に「このあとは 実戦 と 挑戦状 で遊べます」の一言と「✉ 挑戦状（友だちと送り合う）」の行（対戦のページの挑戦状のタブへ）を足す。
+ *  3. 2-2 のあと、右の欄に「『自分用』を閉じました」（付けていない名前）
+ *     原因：13_folder.js の inName() が、名前なしの白紙のプロトコルを engine の R.myName で「自分用」と呼ぶ（開いた・閉じたの一言）。
+ *     直し：名前が空なら、第2章の白紙から作る面（2-2 など）では「白紙のプロトコル」（2-2 の案内・7l_blind156.js と同じ呼び名）、ほかでは「名前なしのプロトコル」。
+ *       プレイヤーが名前を付けていれば、その名前のまま（保存する名前・コードは変えない。表示だけ）。
+ */
+var FB170={on:!/[?&]fix170=0(&|$)/.test(typeof location!=='undefined'?location.search||'':''),wait:8000,n:{card:0,fb:0,ng:0}};
+(function(){if(!FB170.on)return;
+  var css=[];
+
+  /* ---- 1. 挑戦状の窓のカードの絵 ---- */
+  function dotsOf(tm){var s=el('span','fb170dots');(tm||[]).forEach(function(p){var i=el('i');try{i.style.background=R.BODIES[R.bodyOf(p)].color;}catch(e){}s.appendChild(i);});return s;}
+  function shown(im){return !!(im&&im.dataset.ready==='1'&&im.getAttribute('src')&&im.complete&&im.naturalWidth>0);}
+  // 3D の写真なしでカードを描く（QR・名前・機体の名前はある）
+  function plain(c,im){var cv=document.createElement('canvas'),n=Math.max(1,Math.min(3,c.team.length)),c0={name:c.name,user:c.user,star:null,radar:null,lock:c.lock,code:c.code,team:c.team,msg:c.msg||''};
+    return tcBuild(cv,c0,{img:null,o:[0,1,2].slice(0,n),at:tcAt0(n),pose:'line'}).then(function(o){im.dataset.via170='plain';im.src=o.png?'data:image/png;base64,'+tcB64(o.png):cv.toDataURL('image/png');im.dataset.ready='1';});}
+  function guard(c){var im=$('ch158img');if(!im||!c||im.dataset.g170)return;im.dataset.g170='1';FB170.n.card++;
+    var wrap=el('div','fb170card');im.parentNode.insertBefore(wrap,im);wrap.appendChild(im);
+    var ph=el('div','fb170ph');ph.id='fb170ph';ph.setAttribute('aria-hidden','true');ph.appendChild(el('b',null,L('チーム「{n}」',{n:c.name})));ph.appendChild(dotsOf(c.team));
+    var tx=el('small',null,L('カードを描いています…'));ph.appendChild(tx);wrap.appendChild(ph);
+    var t0=Date.now(),fell=false,done=false;
+    function ok(){if(done)return;done=true;wrap.classList.add('ok');im.dataset.ms170=String(Date.now()-t0);}
+    function ng(){if(done)return;done=true;FB170.n.ng++;wrap.classList.add('ng');tx.textContent=L('カードの絵は出せませんでした（対戦はできます）');}
+    function fall(){if(fell||done)return;fell=true;FB170.n.fb++;im.dataset.ready='';im.removeAttribute('src');try{plain(c,im).then(function(){tick();},ng);}catch(e){ng();}}
+    im.addEventListener('load',function(){if(shown(im))ok();});
+    im.addEventListener('error',function(){if(!fell)fall();else ng();});
+    function tick(){if(done||!im.isConnected)return;if(shown(im)){ok();return;}
+      if(im.dataset.ready==='0'&&!fell){fall();return;}
+      if(Date.now()-t0>FB170.wait&&!fell){fall();return;}
+      if(Date.now()-t0>FB170.wait*2){ng();return;}
+      setTimeout(tick,120);}
+    tick();}
+  FB170.guard=guard;
+  // 窓（7p_challenge158.js の open。貼る・リンク・画像・キットの手紙のどれからでも）は、#ch158img を作ってすぐ tcRedraw を呼ぶ → そこで見張りを付ける
+  //   FB170.r0＝元の tcRedraw（テストで遅い・失敗を試すときに差しかえる）
+  if(typeof tcRedraw==='function'){FB170.r0=tcRedraw;tcRedraw=function(r,img){var p;try{p=FB170.r0.apply(this,arguments);}catch(e){if(img)img.dataset.ready='0';p=Promise.resolve();}
+      try{if(img&&img.id==='ch158img')guard(r);}catch(e){}return p;};}
+  css.push('.fb170card{position:relative}',
+    '.fb170card:not(.ok) #ch158img{visibility:hidden}',
+    '.fb170ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:10px;border:1px solid var(--line);background:linear-gradient(135deg,#0e1320,#1a2438);color:#cfe0f5;text-align:center;padding:10px}',
+    '.fb170ph b{font-size:18px}.fb170ph small{color:#93a0b5;font-size:13px}.fb170card.ng .fb170ph small{color:#ffd27a}',
+    '.fb170card.ok .fb170ph{display:none}',
+    '.fb170dots{display:flex;gap:6px}.fb170dots i{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.35)}');
+
+  /* ---- 2. 体験版：2-2 のあとの行き先 ---- */
+  function trialEnd(F){try{if(typeof ED_FRIEND==='undefined'||!ED_FRIEND||typeof TR145==='undefined'||TR145.off)return false;
+      if(!F||!st.story||!st.story.cur||!st.story.done||!st.story.done[TR145.last])return false;
+      return edLocked(F)&&storyIdx(F)===storyIdx(TR145.last)+1;}catch(e){return false;}}
+  FB170.trialEnd=trialEnd;
+  function navFix(){var b=$('nav-story');if(!b||!st.story||!st.story.cur)return;var F=flowFront();if(!trialEnd(F))return;var sp=b.querySelector('span');if(!sp)return;
+    sp.innerHTML='';sp.appendChild(el('b',null,L('📖 体験版のつづき ▶')));sp.appendChild(el('small',null,L('実戦・挑戦状へ進む')));
+    b.title=L('体験版のストーリーは {id} までです。押すと、このあと遊べること（実戦・挑戦状）と製品版でできることの窓を開きます',{id:TR145.last});b.classList.add('fb170end');}
+  function topFix(){var b=$('cont126');if(!b||b.classList.contains('hide'))return;var F=flowFront();if(!trialEnd(F))return;
+    var t=b.querySelector('.t126'),s=b.querySelector('small');if(t)t.textContent=L('▶ 体験版のつづき');if(s)s.textContent=L('実戦・挑戦状');
+    b.title=L('体験版のストーリーは {id} までです。このあとは実戦・挑戦状で遊べます',{id:TR145.last});}
+  if(typeof flowNav==='function'){var fn0=flowNav;flowNav=function(){var r=fn0.apply(this,arguments);try{navFix();topFix();}catch(e){}return r;};}
+  if(typeof flowTop==='function'){var ft0=flowTop;flowTop=function(){var r=ft0.apply(this,arguments);try{topFix();}catch(e){}return r;};}
+  if(typeof lockPop==='function'){var lp0=lockPop;lockPop=function(on){var r=lp0.apply(this,arguments);try{var g=$('lock126-go');if(on&&g&&trialEnd(flowFront()))g.textContent=L('▶ 体験版のつづきへ');}catch(e){}return r;};}
+  // おわりの窓：一言と「✉ 挑戦状」の行
+  function endFix(){var c=$('tr145-end');if(!c||$('fb170-ch'))return;
+    var hp=c.querySelector('p.hp');var nx=el('p','hp fb170next',L('このあとは「実戦」（腕試し）と「挑戦状」（友だちと送り合う）で、そのまま遊べます。'));if(hp)hp.parentNode.insertBefore(nx,hp.nextSibling);
+    var b=trOpt('fb170-ch','✉',L('挑戦状（友だちと送り合う）'),L('自分のチームで挑戦状を作って送る・もらった挑戦状を受ける'),function(){edSnd('pick');duelNudge(false);if(storyOn())storyLeave(true);vsOpen('ch');renderEdit();});
+    var d=$('tr145-duel'),f=$('tr145-free');if(d)c.insertBefore(b,d.nextSibling);else if(f)c.insertBefore(b,f);else c.appendChild(b);}
+  FB170.endFix=endFix;
+  if(typeof storyEnter==='function'){var se0=storyEnter;storyEnter=function(){var r=se0.apply(this,arguments);try{endFix();}catch(e){}return r;};}
+  if(typeof TR145!=='undefined'&&TR145.endPop){var ep0=TR145.endPop;TR145.endPop=function(){var r=ep0.apply(this,arguments);try{endFix();}catch(e){}return r;};}
+
+  /* ---- 3. 名前なしのプロトコルを「自分用」と呼ばない（開いた・閉じたの一言） ---- */
+  function blankName(){var sy=st.story,s=sy&&sy.cur?R.storyStage(sy.cur):null;return s&&s.ch===2&&s.reg&&s.reg.own?L('白紙のプロトコル'):L('名前なしのプロトコル');}
+  FB170.blankName=blankName;
+  if(typeof inName==='function'){var in0=inName;inName=function(){if(!inCtx)return in0.apply(this,arguments);try{var ch=inCtx.top.cells[inCtx.idx],nm=ch&&String(ch.nm==null?'':ch.nm).trim();
+      if(!nm)return blankName();}catch(e){}return in0.apply(this,arguments);};}
+
+  var s=el('style');s.id='fb170css';s.textContent=css.join('\n');document.head.appendChild(s);
+})();
+
 /* ---- v0.169 作業（team/v169a）ブラインド v0.168 の挑戦状の流れの直し（チケット MP-303）。つまみ CF169（URL ?chfix169=0 で off＝v0.168 と同じ） ----
  *  ねらい：「自分の手順で友だちと競う」手応え。ブラインド v0.168（3/5）：受ける側はおすすめしか選べず無傷で勝つ・直す所を見るが別の盤面へ・順位表が出ない・最初の画面が自由に組む
  *  1 受けるチーム：ストーリーで作った盤面（いちばん進んだ面の盤面＝いまの機体の盤面）と保存したチーム（はじめのままでなければ）を、いつも最初に出して選んだ状態に。
@@ -34661,6 +34751,184 @@ var CF169={on:!/[?&]chfix169=0(&|$)/.test(typeof location!=='undefined'?location
 
   /* ---- 確認用（自動テスト） ---- */
   window.__cf169={latest:function(){var x=storyLatest();return x?{id:x.id,n:x.p.cells.filter(Boolean).length}:null;},back:function(){return CF169.back?{id:CF169.back.id,sid:CF169.back.sid||''}:null;},easyNow:easyNow};
+})();
+
+/* ---- v0.170 作業（team/v170a）ブラインド v0.169（楽しさ 4/5「1と2が直れば5」）の挑戦状の直し。つまみ CA170（URL ?ch170=0 で off＝v0.169 と同じ） ----
+ *  1 キットの手紙（7t_firstch162.js・FC162）で心が折れる（1章の盤面で3連敗）
+ *    原因：1章の面（1-6）は「前の数字」（rule.bold＝黄の耐久100 など・rule.fbn＝アンヴィルの砲の速さ・rule.story145）と増加装甲 arm 2（相手が受けるダメージ2倍）で遊ぶ。
+ *      挑戦状の試合はそれを全部外した今の数字（黄の耐久85・速い砲・装甲なし）なので、1章を★2 で終えた盤面（tools/story144_boards.js の 1-6 の答え・前・前2）で 3％（8／0／0）しか勝てなかった。
+ *      v0.162 で測った 43％ は前の1章の盤面（tools/ch1_boards.js。型と敵の位置300 がある形）の数字で、v0.144 からの1章の盤面ではなかった。
+ *    直し a：キットの練習機との試合だけ、1-6 と同じ数字（bold・fbn・story145）にして、練習機の装甲を CA170.arm（1.7。1-6 の面は 2）に。★2 の盤面で 59％（85／23／70）。
+ *      測り方：node tools/fc170_bal.js（自分＝1-6 の★2 の盤面3つ・相手＝練習機1機・挑戦状と同じ はじめの位置・種 s×7919+13）
+ *    直し b：キットの手紙で2回続けて負けたら、結果にキットの一言（いまの「直し方」を短く）と「★ おすすめ（撃ち合い隊）で受けてみる」（#ca170kit）
+ *    直し c：負けた理由の「直し方」は、直しに行く先（1章の盤面＝1-6 の面／保存したチーム＝自由に組む）のパレットにあるチップだけで出す（7q_verdict158.js の vdLose を包む）。
+ *      パレットにないチップ（体験版の1章の面の「障害物の位置」は 2-4 から）が要る理由は外して、次の理由を選ぶ（壁ぎわ→弾をよけていない など）
+ *    直し d：挑戦状の試合から「直す所を見る」で面に入ったとき（7z5_chfix169.js の CF169.back）、その面の案内（★3 の帯・光・指）を出さない（GUIDE.off を一時的に立てる）。
+ *      光るのは負けた理由のチップだけ。面を出る・帯の × で元に戻す
+ *  2 友だち役が直したあと同じ挑戦状に戻れない
+ *    原因：結果の「✎ このチームを自分のチームにして直す」（#ch158fix）は「直して」の状態（CH158.fix）を立てないので、「▶ 前回の相手で試す」が実戦1 になった。
+ *      また 7p の fixUi が結果のボタンを「直してもう1回（同じ挑戦状）」に書きかえたまま戻さないので、実戦1 の結果でもその名前のまま（中身はチップ配置に戻るだけ）。
+ *    直し：挑戦状の試合のあとチップ配置へ行く道（#ch158fix・直してもう1回・直す所を見る）で、どれも「挑戦状の相手ともう1回」の状態にする（CH158.fix と CF169.back。上の帯 #cf169bar も出る）。
+ *      チップ配置の上の帯のボタン（#trylast・#start・#vsgo）を「▶ 挑戦状の相手（チーム名）ともう1回」に。押すと直した盤面で同じ挑戦状と戦う（ストーリーの盤面のときは CF169 の again）。
+ *      黄色いヒント（66w の #tw128hint。実戦1 向け）は、その間は挑戦状の相手向け（さっきの負けた理由と直し方）にする。負けていなければ出さない。
+ *      挑戦状でない試合の結果では、結果のボタンの名前を元に戻す
+ *  3 1機だけ直したのに返した挑戦状が3対3
+ *    原因：「自分のチームで挑戦状を返す」は、いまのチーム（mineNow＝3機）をそのまま使っていた。
+ *    直し：試合の結果から作るときは、その試合で使った人数（RP.segs[0].mine の数＝1対1 なら1機）で作る（CH158.make を包む）。受ける側は 7p の run がもとから相手の人数に合わせる
+ *  追加（司令塔）：PC では上の帯（#cf169bar）が上の道具の帯に重なっていたので、帯の中身（挑戦状の名前・もう1回・×）を右の列の黄色い欄（#tw128hint・並びの中）に入れ、浮いた帯は出さない（スマホは画面の下のまま）。
+ *    スマホは上のボタンが狭いので「▶ 挑戦状ともう1回」。英語の訳（v0.169 の 7z5 とこのファイルの文）を足した（tools/en_scan167.py：title 15→13・ch_open 16→12）
+ *  元のファイルは変えていない（外から包む）。確かめ：python3 tools/ui_ch170.py
+ */
+// 英語の訳（v0.169 の 7z5_chfix169.js と、このファイルの新しい文）。つまみに関係なく足す（訳だけ。表にあるものは上書きしない）
+//   「メタルプロトコルの挑戦状、」など、X の文を書きかえるための切れはしは訳さない（英語の文の頭と合わないので、英語では書きかえずにそのまま）
+(function(){if(typeof LT==='undefined'||!LT.en)return;var T={
+  'いまの機体':'Current unit','ストーリーの盤面（{n}・{s}）':'Story board ({n}, {s})','いまの機体の盤面で戦う（同じ盤面の{n}機）':'Fight with the current unit\'s board ({n} units, same board)',
+  'いまの機体の盤面で戦う':'Fight with the current unit\'s board','保存したチーム':'Saved team','チップを組んだことがない人向け':'For players who haven\'t built chips yet',
+  'チップを組んだことがない人向け（手順は1章と同じ）':'For players who haven\'t built chips yet (same routine as Chapter 1)',
+  'いちばん上が自分の盤面。★おすすめは、チップを組んだことがない人向け':'The top one is your own board. ★ Recommended teams are for players who haven\'t built chips yet',
+  '★おすすめで勝っても、自分の手順ではないよ。自分で組んだ盤面で受けると、本当の勝負になります':'★ A win with a recommended team isn\'t your own routine. Accept with a board you built for a real match',
+  '自分で組んだ手順で戦います。勝っても負けても、直して受け直せます':'You\'ll fight with your own routine. Win or lose, you can fix it and accept again',
+  '🏆 おすすめチーム「{n}」で勝った':'🏆 Won with recommended team "{n}"','（おすすめチーム「{n}」）':' (recommended team "{n}")',
+  'おすすめで勝っても、自分の手順ではないよ。自分の盤面で受けると本当の勝負に':'A win with a recommended team isn\'t your own routine. Accept with your own board for a real match',
+  'おすすめは、チップを組んだことがない人向け。自分の盤面でも受けてみよう':'Recommended teams are for players who haven\'t built chips yet. Try accepting with your own board too',
+  '🏆 自分の手順で挑戦状に勝った！':'🏆 Won the challenge with your own routine!','✉ おすすめのまま挑戦状を返す':'✉ Send back a challenge with the recommended team',
+  '✉ 自分の盤面で挑戦状を返す':'✉ Send back a challenge with your own board','⚔ 自分の盤面で受け直す':'⚔ Accept again with your own board','（おすすめ）':' (recommended)',
+  '⚔ 直した盤面で挑戦状にもう1回':'⚔ Retry the challenge with the fixed board','✉ 挑戦状：チーム「{n}」':'✉ Challenge: team "{n}"','ストーリーをはじめる':'Start the story',
+  'はじめての方はこちら。友だちの挑戦状（コード・リンク）は「✉ 挑戦状を受ける」へ':'New here? Start here. For a friend\'s challenge (code or link), use "✉ Accept a challenge"',
+  '大きな負け方はありませんでした。相手の動きで勝ち負けが分かれたのかも':'No big mistake this time. The opponent\'s moves may have decided it',
+  '盤面はそのままで、もう1戦してみよう':'Keep the board as it is and try another battle',
+  '▶ 挑戦状の相手（{n}）ともう1回':'▶ Rematch the challenger ({n})','▶ 挑戦状ともう1回':'▶ Rematch challenge','挑戦状：チーム「{n}」':'Challenge: team "{n}"',
+  'さっき負けた理由：':'Why you lost: ','直し方：':'How to fix: ','閉じる（挑戦状の相手ともう1回、をやめる）':'Close (stop the challenge rematch)',
+  '{f}——ここを変えてみたら？':'{f} — why not change that?','盤面の数字を1つだけ変えて、もう1回やってみたら？':'Why not change just one number on your board and try again?',
+  '2回続けて負けたね。':'That\'s two losses in a row.','それか、おすすめのチームで受けてみる？ どう動くか見るだけでも参考になるよ':'Or try accepting with a recommended team? Just watching how it moves can help',
+  '★ おすすめ（{n}）で受けてみる':'★ Try with the recommended team ({n})'};
+  for(var k in T)if(!Object.prototype.hasOwnProperty.call(LT.en,k))LT.en[k]=T[k];if(typeof LTS!=='undefined')LTS=null;})();
+var CA170={on:!/[?&]ch170=0(&|$)/.test(typeof location!=='undefined'?location.search||'':''),arm:1.7,loss:0,v:null,guide:null};
+(function(){if(!CA170.on||typeof CH158==='undefined'||!CH158.on||typeof CF169==='undefined'||!CF169.on)return;
+  function fc(){return !!(CH158.cur&&CH158.cur.fc162);}
+  function resNow(){return !!(typeof inBattle!=='undefined'&&inBattle&&typeof RP!=='undefined'&&RP&&RP.ch158);}
+
+  /* ---- 1a キットの練習機との試合：1-6 と同じ数字・装甲 CA170.arm ---- */
+  function kitRule(r){var s=null;try{s=R.storyStage('1-6');}catch(e){}if(!s||!s.rule)return r;
+    ['bold','fbn','story145'].forEach(function(k){if(s.rule[k]!=null)r[k]=clone(s.rule[k]);});r.arm={d:CA170.arm,v:CA170.arm};return r;}
+  CA170.kitRule=kitRule;
+  var sb0=startBattle;startBattle=function(rp){try{if(rp&&rp.ch158&&!rp.ca170&&fc()){rp.rule=kitRule(rp.rule||{});rp.ca170=1;}}catch(e){}return sb0.apply(this,arguments);};
+
+  /* ---- 1c 直し方は、行き先のパレットにあるチップだけで ---- */
+  // 直しに行く先：1章の盤面・ストーリーの盤面 → その面／ほか → 自由に組む（null）
+  function destSid(){var my=CH158.my;if(typeof RP!=='undefined'&&RP&&RP.ch158&&my){if(my.id==='fc162b')return '1-6';if(my.id==='cf169s')return my.sid||null;}return null;}
+  // そのパレットに出ているか（49h_storyhide.js の隠し方・12_palette.js の上級の出し方を、行き先の面で見る）
+  function palHas(key,sid){var sy=st.story,old=sy?sy.cur:null,ok=true;
+    try{if(sy)sy.cur=sid||null;if(typeof shChipLocked==='function'&&shChipLocked().indexOf(key)>=0)ok=false;
+      if(ok&&typeof advKey==='function'&&advKey(key)&&!(typeof advMode==='function'&&advMode()==='show'&&(typeof advVis!=='function'||advVis(key))))ok=false;}catch(e){}
+    finally{if(sy)sy.cur=old;}return ok;}
+  CA170.palHas=palHas;
+  // 負けた理由の候補を1つずつ外すための、数え直した記録の写し
+  function drop(o,why){var q=clone(o);
+    if(why==='wall')q.wallF=q.wallF.map(function(){return 0;});
+    else if(why==='shot'){q.took.other+=q.took.shot;q.took.shot=0;}
+    else if(why==='melee'){q.took.other+=q.took.melee;q.took.melee=0;}
+    else if(why==='spread')q.spreadF=0;
+    else if(why==='nohit')q.enFrac=1;
+    return q;}
+  if(typeof vdLose==='function'){var vl0=vdLose;vdLose=function(o){var v=vl0.apply(this,arguments);if(!CA170.on||!v||v.trial)return v;var sid=destSid(),q=o,n=0;
+      while(v&&v.go&&v.go.pal&&!palHas(v.go.pal,sid)&&n++<5){q=drop(q,v.why);var v2=vl0.call(this,q);if(!v2)break;v=v2;}
+      if(v&&v.go&&v.go.pal&&!palHas(v.go.pal,sid)){v.t=L('大きな負け方はありませんでした。相手の動きで勝ち負けが分かれたのかも');v.fix=L('盤面はそのままで、もう1戦してみよう');v.go=null;v.why='close';}
+      return v;};}
+
+  /* ---- 1d 挑戦状から面に入ったときは、その面の案内を出さない ---- */
+  function storyFix(){var bk=CF169.back;return !!(bk&&bk.c&&bk.sid&&st.story&&st.story.cur===bk.sid);}
+  function guideSync(){if(typeof GUIDE==='undefined')return;var on=storyFix();
+    if(on&&!CA170.guide){CA170.guide={off:GUIDE.off};GUIDE.off=true;}
+    else if(!on&&CA170.guide){GUIDE.off=CA170.guide.off;CA170.guide=null;}}
+  if(typeof guideMark==='function'){var gm0=guideMark;guideMark=function(){try{guideSync();}catch(e){}
+    if(CA170.guide&&typeof GUIDE!=='undefined'&&GUIDE.off){var g=$('gnext');if(g)g.className='hide';return;}/* 光（負けた理由のチップ）は消さない */
+    return gm0.apply(this,arguments);};}
+
+  /* ---- 2 直したあと、同じ挑戦状ともう1回 ---- */
+  function fixOn(){return !!(CH158.cur&&((CH158.fix)||(CF169.back&&CF169.back.c)));}
+  function fixName(){var c=(CF169.back&&CF169.back.c)||CH158.cur;return c?c.name:'';}
+  // 自分のチーム（保存したチーム・おすすめを写したもの）で直すとき：上の帯（#cf169bar）も出す
+  function ownFix(c){if(!c)return;CH158.cur=c;CH158.fix=true;CH158.my={id:'own',name:L('自分のチーム'),team:[]};document.body.classList.add('ch158fix');
+    CF169.back={c:c,id:'own',name:L('自分のチーム')};try{renderEdit();}catch(e){}try{goUi();}catch(e){}}
+  // 結果の「✎ このチームを自分のチームにして直す」
+  document.addEventListener('click',function(e){var t=e.target&&e.target.closest?e.target.closest('#ch158fix'):null;if(!t||!CH158.cur)return;var c=CH158.cur;setTimeout(function(){ownFix(c);},0);},true);
+  // 「直す所を見る」（保存したチーム・おすすめのとき CF169 は CH158.fix だけ立てる）
+  var gc0=gotoChip;gotoChip=function(){var c=CH158.cur,was=resNow();var r=gc0.apply(this,arguments);try{if(was&&c&&CH158.fix&&!(CF169.back&&CF169.back.c))ownFix(c);}catch(e){}try{goUi();}catch(e){}return r;};
+  // 結果の「直してもう1回（同じ挑戦状）」（7p・CF169 の包みのあと）
+  setTimeout(function(){var q=$('rquick');if(!q)return;var q0=q.onclick;q.onclick=function(){var c=CH158.cur,was=resNow();var r=q0?q0.apply(this,arguments):undefined;
+    try{if(was&&c&&CH158.fix&&!(CF169.back&&CF169.back.c))ownFix(c);}catch(e){}return r;};},0);
+  // 上の帯のボタンの名前
+  var FIXL='✎ 直してもう1回（同じ挑戦状）',RQ0={};
+  setTimeout(function(){['rquick','goquick'].forEach(function(id){var b=$(id);if(b&&b.firstChild&&b.firstChild.nodeType===3)RQ0[id]=b.firstChild.textContent;});},0);
+  function labels(){var on=fixOn()&&!(typeof inBattle!=='undefined'&&inBattle);
+    document.body.classList.toggle('ca170fix',!!on);
+    if(on){var lb=innerWidth>600?L('▶ 挑戦状の相手（{n}）ともう1回',{n:fixName()}):L('▶ 挑戦状ともう1回');/* スマホは上のボタンが狭いので短く */['trylast','start','vsgo'].forEach(function(id){var b=$(id);if(b&&b.textContent!==lb)b.textContent=lb;});
+      var gs=$('gosub');if(gs)gs.textContent=L('挑戦状：チーム「{n}」',{n:fixName()});}
+    // 挑戦状でない試合の結果：7p が書きかえた名前を戻す
+    if(typeof inBattle!=='undefined'&&inBattle&&!(RP&&RP.ch158))['rquick','goquick'].forEach(function(id){var b=$(id);if(b&&RQ0[id]&&b.firstChild&&b.firstChild.nodeType===3&&b.firstChild.textContent===L(FIXL))b.firstChild.textContent=RQ0[id];});}
+  var gu0=goUi;goUi=function(){var r=gu0.apply(this,arguments);try{labels();}catch(e){}return r;};
+  var vu0=vsUi;vsUi=function(){var r=vu0.apply(this,arguments);try{labels();}catch(e){}return r;};
+  // ストーリーの盤面を直しているとき：上の帯のボタン（▶ この面に挑戦）でも挑戦状へ（帯の × を押せば面に戻る）
+  var bg0=begin;begin=function(){if(storyFix()&&!(typeof inBattle!=='undefined'&&inBattle)){var g=$('cf169go');if(g){g.click();return;}}return bg0.apply(this,arguments);};
+  // 黄色いヒント：挑戦状の相手向け（さっきの負けた理由と直し方）。なければ出さない
+  // 黄色いヒントの欄（右の列の上・#lbtabs の中。並びの中なので、ほかのボタンに重ならない）：挑戦状の相手向け（さっきの負けた理由と直し方）。
+  //   PC では、上の帯（#cf169bar・7z5）の中身（挑戦状の名前・「直した盤面で挑戦状にもう1回」・×）もここに入れて、浮いた帯は出さない（v0.169 は上の道具の帯に重なっていた）
+  function card(){var b=$('tw128hint'),tabs=$('lbtabs'),v=CA170.v,c=(CF169.back&&CF169.back.c)||CH158.cur,bar=$('cf169bar');
+    var pc=innerWidth>600&&tabs&&tabs.offsetParent!==null&&page==='chip'&&!(typeof inBattle!=='undefined'&&inBattle);
+    var lost=!!(v&&c&&v.c===c),showBar=!!(bar&&pc);
+    if(bar)bar.classList.toggle('ca170hide',showBar);
+    if(!c||!pc||!(lost||showBar)){if(b&&b.classList.contains('ca170'))b.remove();if(tabs&&!$('tw128hint'))tabs.classList.remove('tw128w');return;}
+    if(!b){b=el('div');b.id='tw128hint';b.setAttribute('role','note');}if(b.parentNode!==tabs)tabs.appendChild(b);tabs.classList.add('tw128w');b.className='ca170';b.innerHTML='';
+    b.appendChild(el('small',null,L('挑戦状：チーム「{n}」',{n:c.name})));
+    if(lost){b.appendChild(el('b',null,'💡 '+L('さっき負けた理由：')));b.appendChild(document.createTextNode(v.t));
+      var f=el('span','ca170f');f.appendChild(el('b',null,L('直し方：')));f.appendChild(document.createTextNode(v.fix));b.appendChild(f);}
+    if(showBar){var r=el('span','ca170bb'),g=el('button','btn go2',L('⚔ 直した盤面で挑戦状にもう1回'));g.id='ca170go';g.type='button';g.onclick=function(){var x=$('cf169go');if(x)x.click();};
+      var x2=el('button','btn',L('×'));x2.id='ca170x';x2.type='button';x2.title=L('閉じる（挑戦状の相手ともう1回、をやめる）');x2.onclick=function(){var x=$('cf169bar');x=x&&x.querySelector('.btn:last-child');if(x)x.click();setTimeout(card,0);};
+      r.appendChild(g);r.appendChild(x2);b.appendChild(r);}}
+  if(typeof tw128Box==='function'){var tb0=tw128Box;tw128Box=function(){if(!fixOn())return tb0.apply(this,arguments);card();};}
+
+  function barPlace(){try{card();}catch(e){}}
+  CA170.barPlace=barPlace;
+  var re1=renderEdit;renderEdit=function(){var r=re1.apply(this,arguments);try{barPlace();}catch(e){}return r;};
+  var sp1=setPage;setPage=function(){var r=sp1.apply(this,arguments);try{barPlace();}catch(e){}return r;};
+  window.addEventListener('resize',function(){try{barPlace();}catch(e){}});
+
+  /* ---- 3 返す挑戦状は、その試合の人数で ---- */
+  function usedN(){try{return RP.segs[0].mine.length||null;}catch(e){return null;}}
+  var mk0=CH158.make;CH158.make=function(tm,name){if(resNow()){var n=usedN();if(n){if(!tm)tm=typeof mineNow==='function'?mineNow():null;if(tm&&tm.length>n)tm=tm.slice(0,n);}}return mk0.call(this,tm,name);};
+
+  /* ---- 結果：負けを覚える・キットの一言・返すボタン ---- */
+  function kitBox(w){var o=$('ca170kit');if(o)o.remove();if(!fc()||!CH158.my||!(CH158.my.id==='fc162b'||CH158.my.id==='cf169s'||CH158.my.id==='own'))return;
+    if(CA170.loss<2||w!==1)return;var box=$('ch158res');if(!box)return;var v=CA170.v;
+    var g=el('div','ca170kit');g.id='ca170kit';var src=typeof portraitImg==='function'?portraitImg('kit'):null;if(src){var im=el('img');im.src=src;im.alt=L('キット');g.appendChild(im);}
+    var t=el('div','ca170t');t.appendChild(el('b',null,L('キット')));
+    var hint=v&&v.go&&v.fix?'「'+L('{f}——ここを変えてみたら？',{f:v.fix})+'」':L('盤面の数字を1つだけ変えて、もう1回やってみたら？');
+    t.appendChild(el('p',null,'「'+L('2回続けて負けたね。')+'」'));t.appendChild(el('p',null,hint));t.appendChild(el('p',null,'「'+L('それか、おすすめのチームで受けてみる？ どう動くか見るだけでも参考になるよ')+'」'));g.appendChild(t);
+    var rr=ch158Rec('shoot'),b=el('button','btn go2',L('★ おすすめ（{n}）で受けてみる',{n:rr?rr.name:''}));b.id='ca170rec';b.type='button';
+    b.onclick=function(ev){ev.stopPropagation();edSnd('pick');if(!rr)return;var tm=ch158RecTeam(rr).slice(0,CH158.cur.team.length);CH158.start({id:rr.id,name:rr.name,team:tm,rec:1});};
+    g.appendChild(b);var fr=$('fc162res');box.insertBefore(g,fr||null);}
+  function backFix(){var bk=$('ch158back');if(!bk||bk.dataset.ca170)return;bk.dataset.ca170='1';var my=CH158.my;
+    if(my&&my.id!=='own'&&CH158_REC.some(function(r){return r.id===my.id;}))return;/* おすすめは CF169 の「おすすめのまま返す」（CH158.make）のまま */
+    bk.onclick=function(ev){ev.stopPropagation();var m=CH158.my;CH158.make(m&&m.id!=='own'?m.team.map(clone):null,m&&m.id!=='own'?m.name:null);};}
+  var dr0=duelResUi;duelResUi=function(w){var r=dr0.apply(this,arguments);
+    try{if(RP&&RP.ch158&&CH158.cur&&!RP.ca170r){RP.ca170r=1;var v=null;try{v=typeof vd158Calc==='function'?vd158Calc():null;}catch(e){}
+        CA170.v=w===1&&v&&v.w==='lose'?{t:v.t,fix:v.fix,go:v.go,c:CH158.cur}:null;
+        if(fc()&&CH158.my&&!CH158.my.rec&&!CH158_REC.some(function(x){return x.id===CH158.my.id;})){if(w===1)CA170.loss++;else CA170.loss=0;}}
+      if(RP&&RP.ch158){kitBox(w);backFix();}}catch(e){}return r;};
+
+  /* ---- 見た目 ---- */
+  var s=el('style');s.id='ca170css';s.textContent='body.ca170fix #trysame{display:none!important}'+
+    '#res .ca170kit{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-top:8px;padding:8px 10px;border:1px solid #6b5a1e;border-left:3px solid #ffd84d;border-radius:8px;background:#1b1a12}'+
+    '#res .ca170kit img{width:46px;height:46px;object-fit:cover;object-position:top;border-radius:8px;background:#0d121b;flex:0 0 auto}#res .ca170kit .ca170t{flex:1 1 200px;min-width:0}'+
+    '#res .ca170kit .ca170t b{display:block;color:#e0703a;font-size:13px}#res .ca170kit .ca170t p{margin:2px 0;font-size:13px;line-height:1.5;color:#f3e9c4}#res .ca170kit .btn{width:auto;margin:4px 0 0;flex:1 1 100%}'+
+    '#tw128hint.ca170 .ca170f{display:block;margin-top:2px}'+
+    '#lbtabs.tw128w{flex-wrap:wrap}#tw128hint.ca170{flex:1 1 100%;order:99;margin:0;padding:6px 9px;border:1px solid #6b5a1e;border-left:3px solid #ffd84d;border-radius:8px;background:#1b1a12;color:#ffd84d;font-size:12px;line-height:1.45}#tw128hint.ca170 small{display:block;color:#c9d3e3;font-size:11px}'+
+    '#cf169bar.ca170hide{display:none!important}#tw128hint.ca170 .ca170bb{display:flex;gap:6px;margin-top:6px}#tw128hint.ca170 .ca170bb .btn{width:auto;margin:0;padding:6px 10px;font-size:13px}#tw128hint.ca170 .ca170bb .go2{flex:1 1 auto}';
+  document.head.appendChild(s);
+
+  /* ---- 確認用（自動テスト） ---- */
+  window.__ca170={state:function(){return {loss:CA170.loss,v:CA170.v?{t:CA170.v.t,fix:CA170.v.fix,pal:CA170.v.go&&CA170.v.go.pal||''}:null,fix:fixOn(),storyFix:storyFix(),guideOff:typeof GUIDE!=='undefined'?GUIDE.off:null,rule:typeof RP!=='undefined'&&RP&&RP.rule?{arm:RP.rule.arm||null,bold:!!RP.rule.bold}:null};},palHas:palHas,setLoss:function(n){CA170.loss=n|0;}};
 })();
 
 /* ---- v0.168 作業（team/v168a。チケット MP-285「4-3：ブランクがずらりと並ぶ絵」・決定「設定の煮詰め 12/10 ⑥」・ロボアニメのお約束 #8「敵の量産機がずらりと並ぶ」） ----
