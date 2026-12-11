@@ -1945,7 +1945,7 @@ body.pc:not(.pgall).pg-robo #motions{display:grid;grid-template-columns:repeat(6
 <div id="shell">
 <aside id="side" aria-label="メニュー" data-l-aria>
   <div class="brand"><button id="navtog" data-nav="toggle" title="メニューを開く・たたむ" data-l-title aria-label="メニューを開く・たたむ" data-l-aria aria-expanded="true"><i></i><i></i><i></i></button>
-    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.171（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
+    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.172（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
   <nav id="pages" aria-label="ページ" data-l-aria>
     <button data-nav="story" id="nav-story" class="stog" title="ストーリー中と自由に組むを切りかえる" data-l-title><i data-ni="story"></i><span>ストーリー</span></button>
     <button data-pg="story" id="nav-stlist" class="sub" title="ストーリーの面の一覧：面を選んで始める" data-l-title><i data-ni="list"></i><span data-l>面を選ぶ</span></button>
@@ -21972,6 +21972,7 @@ function rescueSkip(id){var sy=st.story,i=storyIdx(id),s=R.storyStage(id),nx=R.S
  *   いちばん上の版が、画面の上の版の表示（page.html の「試作 vX」）と同じになるようにする（build.js が確かめる）
  * 見た版は端末に保存（localStorage の robo_seen_ver）。自動のテスト（Playwright など navigator.webdriver のとき）は自動で出さない（ほかの画面の確かめのじゃまをしないため） */
 var CHANGES=[
+{v:'v0.172',d:'2026-12-12',l:['挑戦状に負けたとき、直し方を「つぎの一手」として1つずつ出すように（済んだ直しには ✓）','「直す所を見る」で、直すチップを点線で囲み、押すボタンに指を出すように','自分で直して勝つと「自分の直しで挑戦状に勝った！」と出るように','実戦の結果の直し方を、直す画面と同じ内容に。見本・ヒントどおりで実戦1〜4 とも半分以上勝てるように','見本で機体が変わると名前も合わせるように。挑戦状タブの「受ける」ボタンの位置をそろえた']},
 {v:'v0.171',d:'2026-12-11',l:['挑戦状で同じような手順どうしがよけ合って1発も当たらないとき、10秒たつと「決着モード」で近づくように','引き分けでも「決まらなかった理由」と直し方を出すように','実戦は始める前から 1-6 の盤面を引きつぎ、ヒントも勝ちに近づく形に','2-1 で案内中は右の欄をパレットのままに。2-2 は新しい盤面から始まることを知らせるように','体験版のメニューに挑戦状の入口、優先の上げ下げの説明、返信のチーム名を「○○のチーム」に']},
 {v:'v0.170',d:'2026-12-11',l:['キットの挑戦状を少しやさしく（1章をふつうに終えた盤面で勝ったり負けたり）。2回続けて負けると、キットが一言ヒントと「おすすめで受けてみる」を出します','挑戦状で負けたあと、どこから直しに行っても「▶ 挑戦状の相手ともう1回」ですぐ再挑戦できます。返す挑戦状は、その試合の人数で作ります','体験版の 2-2 のあとは「体験版のつづき：実戦・挑戦状へ」。挑戦状のカードは描いている間「描いています…」と出し、描けないときは写真なしのカードを出します']},
 {v:'v0.169',d:'2026-12-11',l:['挑戦状は、ストーリーで作った自分の盤面でも受けられるようになりました（いちばん上に出ます）。おすすめチームで受けたときは「おすすめで勝った」と分かるようにしました','負けたあとの「直す所を見る」で、戦った盤面を開いてそのチップを光らせ、直したら同じ挑戦状にもう1回挑めます','実戦のヒントを、あなたの今の盤面の数字に合わせて出すようにしました（「いま 150 → 450」など）','会話の1ページ目が飛ばされることがあったのを直しました']},
@@ -35651,6 +35652,312 @@ var UI171={on:!/[?&]ui171=0(&|$)/.test(typeof location!=='undefined'?location.se
   css.push('#chiped .u171prio{margin:2px 0 6px;font-size:12px;line-height:1.45}');
 
   var s=document.createElement('style');s.id='u171css';s.textContent=css.join('\n');document.head.appendChild(s);
+})();
+
+/* ---- v0.172 作業（team/v172b・ブラインド4回目 v0.171 の直し）。つまみ TR172・URL ?tr172=0 で off（＝v0.171 と同じ） ----
+ *  元のファイルは変えず、外から包む（7zz_draw171.js・7zz_ui171.js より後に読ませるため 7zzy_ の名前）。確かめ：tools/ui_tr172.js（dist/friend.html・3サイズ）
+ *  1 実戦4（D9）：直す画面は「✓ 一言ガイドの直しは入っています」なのに、負けた結果の「直し方」は「★見本をセット」のまま（j29・j30）
+ *     → 結果の「直し方」（7q_verdict158.js の vdTrial）を、直す画面の一言（66w・67t の tw128Done／tw130State）と同じ判定から作る：
+ *        ・全部入っている → 「直しは全部入っています。相手の動きで毎回少し変わる（この直しで 10戦に○戦くらい勝てる）→ 盤面はそのままで ▶ もう1戦」。ボタンも「▶ もう1戦」
+ *        ・一部だけ入っている → 入っていない段だけ（「いま X → 目標 Y」）
+ *     ヒント・見本どおりで勝率 50％ 以上か（画面と同じ duelBegin で 40戦・tools/ui_tr172.js の M）：
+ *        v0.171：実戦1 65・実戦2 100・実戦3 38・実戦4 40（％）→ 実戦3・4 を直す
+ *        さがし方：見本の盤面の数字を1つずつ 0.5〜2.2倍にして測る（R.create・相手は体験版の数字・30〜40戦）→ よさそうな所を 100〜150戦で確かめ（種 (s×2654435761) mod 1e9）
+ *        実戦3（D4）：見本だけ 34％。機体1（マシンガン）の「②撃つ・殴る」の左上の「敵の位置 150」（はい→格闘）を遠くへ（150戦）：
+ *          300 45・320 30・330 67・340 75・350 81・360 81・380 57・400 43 → ②「150→350（340〜360 なら OK）」
+ *          （「③動く」の「敵280」→140 も 66％ だが、実戦4 に持ちこむと 40〜45％ 勝ててしまう＝前の面の直しのままで勝てる。150→350 は持ちこんでも 13〜17％）
+ *        実戦4（D9）：見本に数字を1つ足すだけでは 50％ に届かない（機体ごと・機体1と2をそろえて、をさがして 150戦で 最大 45〜53）。
+ *          → 相手が受ける弾のダメージ ×0.95→×1.2（TRIAL_RULE_FIX.D9・66s_trialseed146.js の上に重ねる）。200戦（種 700〜899）：見本 37→62・1-6 の答え×3 3・実戦3 の直しのまま 13（×1.15 は 57・11）
+ *  2 実戦2 などで「★見本」を入れると機体（胴）だけ変わり、名前は「フィンチ1号」のまま（j15）
+ *     → 名前が自動で付いた形（「元の機体の名前＋番号＋号」）なら、新しい機体の名前に（フィンチ1号 → アンヴィル1号。番号はそのまま。ほかの機体と同じなら空いている番号）。
+ *       自分で付けた名前は変えず、「機体が○○に変わりました（名前はそのまま）」と知らせる
+ *  3 自分の側の「✉ 挑戦状」のタブ：上に「届いた挑戦状（キット）」が出る分、「挑戦状を受ける」ボタンが友だち側より下にずれる（m02）
+ *     → 届いた挑戦状のカードを「受ける／作る」の2枚の下（おすすめチームの上）に置く。ボタンの位置が友だち側と同じになる
+ *  4 請負の順位表の「⚔：その陣営の見本チームと 3対3（実戦）」が分かりにくい → 「⚔ 対戦：この陣営の3機と戦えます（3対3）」
+ * ---- */
+var TR172={on:!/[?&]tr172=0(&|$)/.test(typeof location!=='undefined'?location.search||'':''),n:{again:0,part:0,name:0,keep:0,kit:0,rank:0},
+  /* ヒント・見本どおりで勝てる割合（10戦に何戦。tools/ui_tr172.js の M で測った値を丸めたもの。文に出す） */
+  WIN:{D1:6,D3:9,D4:8,D9:6},
+  /* 実戦3・4 の②（見本のあとに直す数字）：k＝何機目・i＝盤面のマス・r0＝見本の数字 */
+  FIX:{D4:{k:0,i:21,r0:150,v:350,lo:340,hi:360}},
+  /* 実戦4 の相手（面の決まり）に重ねる */
+  RULE:{D9:{arm:{d:1.2}}}};
+(function(){if(!TR172.on)return;
+  var EN={
+    '2つ直します。①「チップ配置」の「★見本」を押して、「すぐ使える：3対3。マシンガン・白・紫の3機」をセット（3機ぶんまとめて入ります）　②機体1（マシンガン）の盤面の「②撃つ・殴る」の左上の「150」のチップ（敵の位置）を押して、右の欄の距離を 150→350 に（340〜360 なら OK。少し遠くからでも殴りかかる）':
+      '2 fixes. ① Press "★ Samples" in "Chip layout" and set "Ready to use: 3 vs 3. Machine gun, white and purple" (all 3 mechs at once)  ② On mech 1 (machine gun), press the "150" chip (enemy position) at the top left of "② Shoot / Punch" and change its distance 150→350 in the right panel (340–360 is OK. Lunge in from a bit farther)',
+    '機体1の「②撃つ・殴る」の左上の「150」（敵の位置）の距離':'Mech 1: distance of the "150" (enemy position) at the top left of "② Shoot / Punch"',
+    '一言ガイドの直しは、もう全部入っています。相手の動きは毎回少しちがうので、勝ったり負けたりします（この直しで 10戦に {n}戦くらい勝てます）。盤面はそのままで「▶ もう1戦」を押してみよう':
+      'All the fixes from the tip are already in. The opponent moves a little differently each time, so you\'ll win some and lose some (about {n} wins in 10 with these fixes). Keep the board and press "▶ Again"',
+    '{a} は入っています。つぎは：':'{a} is done. Next: ','この「{n}」':'This "{n}"',
+    '①':'①','負けたら、盤面はそのままで「▶ もう1戦」（相手の動きで勝ち負けが変わります）':'If you lose, keep the board and press "▶ Again" (results vary with the opponent\'s moves)',
+    '名前も「{a}」→「{b}」に変えました':'Also renamed "{a}" → "{b}"',
+    '機体が{b}に変わりました（名前「{a}」はそのまま）':'The mech body changed to {b} (name "{a}" kept)',
+    '⚔ 対戦：この陣営の3機と戦えます（3対3）。どこかを押すと閉じます':'⚔ Battle: fight this faction\'s 3 mechs (3 vs 3). Tap anywhere to close'};
+  try{if(typeof LT!=='undefined'&&LT.en)for(var k in EN)if(!Object.prototype.hasOwnProperty.call(LT.en,k))LT.en[k]=EN[k];if(typeof LTS!=='undefined')LTS=null;}catch(e){}
+  var FR=typeof ED_FRIEND!=='undefined'&&ED_FRIEND;
+
+  /* ---- 1：実戦の一言ガイドと結果の「直し方」 ---- */
+  // 実戦4 の相手（面の決まり）。体験版だけ
+  if(FR)try{Object.keys(TR172.RULE).forEach(function(id){var d=R.DUELS.filter(function(x){return x.id===id;})[0],t=TR172.RULE[id];if(!d||d._tr172)return;d._tr172=1;
+    var r=JSON.parse(JSON.stringify(d.rule||{}));if(t.arm)r.arm=Object.assign({},r.arm||{},t.arm);d.rule=r;});}catch(e){}
+  // 実戦3（D4）の②
+  var CUR=null;// tw130State の間だけ、出る機体（3機）
+  function qOK(id,ms){try{var q=TRIAL_HINT_Q[id],t=R.TEMPLATES.filter(function(x){return x.c==='quick'&&x.s===q;})[0];if(!t||!TW128.set[q])return false;
+    return t.team?ms.length>=t.team.length&&t.team.every(function(p,k){return ms[k]&&R.bodyOf(ms[k])===R.bodyOf(p);}):!!ms[0]&&R.bodyOf(ms[0])===t.b;}catch(e){return false;}}
+  function fixCell(id,ms){var F=TR172.FIX[id],p=ms&&ms[F.k],c=p&&p.cells&&p.cells[F.i];return c&&c.k==='c'&&c.c&&c.c.t==='en'?c:null;}
+  if(FR&&typeof TW130!=='undefined'&&typeof TRIAL_HINT!=='undefined'){
+    TRIAL_HINT.D4='2つ直します。①「チップ配置」の「★見本」を押して、「すぐ使える：3対3。マシンガン・白・紫の3機」をセット（3機ぶんまとめて入ります）　②機体1（マシンガン）の盤面の「②撃つ・殴る」の左上の「150」のチップ（敵の位置）を押して、右の欄の距離を 150→350 に（340〜360 なら OK。少し遠くからでも殴りかかる）';
+    var F4=TR172.FIX.D4;
+    TW130.D4=[{lab:'「★見本」で「すぐ使える：3対3。マシンガン・白・紫の3機」をセット',ok:function(){return qOK('D4',CUR||mineNow());}},
+      {lab:'機体1の「②撃つ・殴る」の左上の「150」（敵の位置）の距離',get:function(){return fixCell('D4',CUR||mineNow()).c.r;},v:F4.v,lo:F4.lo,hi:F4.hi,sel:function(){return fixCell('D4',CUR||mineNow());}}];
+    if(typeof tw130State==='function'){var ts0=tw130State;tw130State=function(id,ms,live){if(!TR172.FIX[id])return ts0.apply(this,arguments);var o=CUR;CUR=ms||mineNow();
+      // live（いま右の欄で動かしている数字）は、その機体を開いているときだけ
+      try{if(live&&live.ch&&live.ch!==fixCell(id,CUR))live=null;return ts0.call(this,id,CUR,live);}finally{CUR=o;}};}}
+  // 結果の「直し方」
+  if(typeof vdTrial==='function'){var vt0=vdTrial;vdTrial=function(v){var r=vt0.apply(this,arguments);
+    try{if(!v||!v.trial||!FR)return r;var id=RP.duel,ms=RP.segs[RP.segs.length-1].mine;
+      if(tw128Done(id,ms)){v.fix=L('一言ガイドの直しは、もう全部入っています。相手の動きは毎回少しちがうので、勝ったり負けたりします（この直しで 10戦に {n}戦くらい勝てます）。盤面はそのままで「▶ もう1戦」を押してみよう',{n:TR172.WIN[id]||5});
+        v.go={tr172:1,lab:''};v.tr172=1;TR172.n.again++;}
+      else if(TW130[id]&&TRIAL_HINT_Q[id]&&typeof tw130State==='function'){/* 見本の面だけ（実戦1 は HT169 が盤面から一言を作る） */var S=tw130State(id,ms);if(S&&S.some(function(s){return s.ok;})&&S.some(function(s){return !s.ok;})){
+        var done=[],rest=[];S.forEach(function(s,k){if(s.ok)done.push('①②③④'.charAt(k));else rest.push(tw130Line(s,k));});
+        v.fix=L('{a} は入っています。つぎは：',{a:done.join('')})+rest.join('　');v.tr172p=1;TR172.n.part++;
+        // 「直す所を見る ▶」は、つぎに直す数字のマスへ（盤面のいちばん外にあるときだけ。プロトコルの中なら今までどおり）
+        var nx=S.filter(function(s){return !s.ok;})[0],F=TR172.FIX[id],bi=F?F.k:0,o=CUR;CUR=ms;
+        try{var c=nx&&nx.it.sel?nx.it.sel(ms[bi]):null,i=c&&ms[bi]?ms[bi].cells.indexOf(c):-1;if(i>=0)v.go={bi:bi,o:i,lab:L('この「{n}」',{n:c.c.r})};}finally{CUR=o;}}}}catch(e){}
+    TR172.lastV=v;return r;};}
+  if(typeof vd158Go==='function'){var vg0=vd158Go;vd158Go=function(g){if(g&&g.tr172){var b=$('ragain');if(b&&!b.disabled){b.click();return;}}return vg0.apply(this,arguments);};}
+  if(typeof vd158Mount==='function'){var vm0=vd158Mount;vd158Mount=function(){TR172.lastV=null;var r=vm0.apply(this,arguments);
+    try{var v=TR172.lastV,b=$('vd158go');if(v&&v.tr172&&b&&r&&r.contains(b)){b.textContent=L('▶ もう1戦');b.classList.add('tr172again');}}catch(e){}return r;};}
+  // 直す画面の一言：全部入っているときは、負けたら もう1戦 の一言も
+  if(FR&&typeof tw128Box==='function'){var bx0=tw128Box;tw128Box=function(){var r=bx0.apply(this,arguments);
+    try{var b=$('tw128hint');if(b&&b.className==='ok'&&!b.querySelector('.tr172s'))b.appendChild(el('small','tr172s',L('負けたら、盤面はそのままで「▶ もう1戦」（相手の動きで勝ち負けが変わります）')));}catch(e){}return r;};}
+
+  /* ---- 2：見本で機体が変わったら、自動で付いた名前も ---- */
+  function autoNm(nm,b){var m=nm&&String(nm).match(/^(.+?)(\d+)号$/);return m&&R.BODIES[b]&&m[1]===R.BODIES[b].s?m[2]:null;}
+  if(typeof quickSet==='function'){var qs0=quickSet;quickSet=function(i){var t=R.TEMPLATES[i],bef=null;
+    try{if(t&&t.c==='quick'&&!storyOn())bef=(t.team?mineNow():[st.prog]).map(function(p){return p?{nm:R.nameNorm(p.name),b:R.bodyOf(p)}:null;});}catch(e){bef=null;}
+    var r=qs0.apply(this,arguments);if(!r||!bef)return r;
+    try{hgFix();var now=t.team?mineNow():[st.prog],ids=t.team?st.tm.slice(0,now.length):[st.eid],add=[];
+      now.forEach(function(p,k){var o=bef[k];if(!o||!p||!o.nm)return;var nb=R.bodyOf(p);if(nb===o.b)return;
+        var no=autoNm(o.nm,o.b);
+        if(no!=null){var want=R.BODIES[nb].s+no+'号',used=hgNames(st,ids[k]);var nn=!used[want]?want:hgAutoName(st,p,ids[k]);p.name=nn;add.push(L('名前も「{a}」→「{b}」に変えました',{a:o.nm,b:nn}));TR172.n.name++;}
+        else{add.push(L('機体が{b}に変わりました（名前「{a}」はそのまま）',{a:o.nm,b:L(R.BODIES[nb].name)}));TR172.n.keep++;}});
+      if(add.length){hgFix();try{save();}catch(e){}r+='　'+add.join('　');if(typeof emsg==='function')emsg(add.join('　'));toast(add.join('\n'));}}catch(e){}
+    return r;};}
+
+  // 少しの間だけ出るお知らせ（セットの文 #tmsg は右の欄の下で見えにくいので）
+  function toast(t){var b=$('tr172toast');if(!b){b=el('div');b.id='tr172toast';b.setAttribute('role','status');document.body.appendChild(b);}b.textContent=t;b.classList.remove('off');void b.offsetWidth;b.classList.add('on');
+    clearTimeout(b._t);b._t=setTimeout(function(){b.classList.remove('on');b.classList.add('off');},4500);}
+  TR172.toast=toast;
+
+  /* ---- 3：届いた挑戦状のカードは「受ける／作る」の下に ---- */
+  function kitDown(){var c=$('fc162card');if(!c)return;var g=c.parentNode,rec=g&&g.querySelector('.chrec');if(!rec)return;if(c.nextSibling!==rec){g.insertBefore(c,rec);}c.classList.add('tr172k');TR172.n.kit++;}
+  if(typeof vsUi==='function'){var vu0=vsUi;vsUi=function(){var r=vu0.apply(this,arguments);try{kitDown();}catch(e){}return r;};}
+  TR172.kitDown=kitDown;
+
+  /* ---- 4：順位表の ⚔ の説明 ---- */
+  function rkFix(){var w=$('rk163'),s=w&&w.querySelector('.rkb small');if(s&&s.textContent!==L('⚔ 対戦：この陣営の3機と戦えます（3対3）。どこかを押すと閉じます')){s.textContent=L('⚔ 対戦：この陣営の3機と戦えます（3対3）。どこかを押すと閉じます');TR172.n.rank++;}}
+  if(typeof MutationObserver!=='undefined'&&document.body)new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)for(var j=0;j<ms[i].addedNodes.length;j++){var n=ms[i].addedNodes[j];if(n.id==='rk163'){rkFix();return;}}}).observe(document.body,{childList:true});
+  TR172.rkFix=rkFix;
+
+  var cs=document.createElement('style');cs.id='tr172css';cs.textContent='#tw128hint .tr172s{display:block;margin-top:2px;color:#9be3b4;opacity:.85}.chcard.fccard.tr172k{margin-top:0}'+
+    '#tr172toast{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);z-index:300;max-width:min(560px,80vw);padding:10px 16px;border-radius:10px;border:1px solid #6b5a1e;border-left:3px solid #ffd84d;background:#1b1a12;color:#ffe9a6;font-size:14px;line-height:1.5;white-space:pre-line;box-shadow:0 6px 24px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s}#tr172toast.on{opacity:1}#tr172toast.off{opacity:0}';document.head.appendChild(cs);
+  try{if(typeof renderEdit==='function')renderEdit();}catch(e){}
+})();
+
+/* ---- v0.172 作業（team/v172a）ブラインド v0.171（4回目・楽しさ 4/5）の「友だち側の最初の1勝」の直し。つまみ FW172（URL ?fw172=0 で off＝v0.171 と同じ） ----
+ *  ねらい：挑戦状を受けた友だち（ストーリー未プレイ）が、おすすめチームで負けたあと、画面の直し方に従って自分で直して最初の1勝を取れる
+ *  元のファイルは変えず、外から包む（7zz_draw171.js・7zz_ui171.js より後に読ませるため 7zzz_）。確かめ：node tools/ui_fw172.js
+ *  1 直したのに同じ直し方が出る（f17・f18）
+ *    原因：負けた理由「壁ぎわ」の直し方は「障害物の位置 → はい の先に 向きを変える」。友だちのおすすめ（やさしめ＝1章の答えの手順。回避は右にジャンプ）は
+ *      横に跳び続けて壁に追いこまれていた。言われたとおり置くと、むしろ弱くなる（1対1・100戦：撃ち合い隊 48→2％・突撃隊 43→0％・鉄壁隊 34→17％）。
+ *      直したあとも負けた理由は同じ「壁ぎわ」→ 同じ文が出ていた（盤面に「障害物の位置」があれば「あるか見てみよう」）
+ *    直し：挑戦状の試合で、おすすめ（またはおすすめを写して直した自分のチーム）で負けたときは、直し方を「段」で出す（vdLose を包む）。
+ *      盤面を見て、入っている段は「✓ 入っている直し」として文に出し、まだの段のうち最初の1つを「つぎの一手」に。全部入っていれば「このままもう1回」
+ *      段（1対1・1章の盤面の挑戦状に、勝った％。種 s×2654435761 mod 1e9・決着モードあり。tools/ui_fw172.js の M で同じ道具を使って測る）：
+ *        ① 「回避」の中のジャンプの向き → 後ろ（3チームとも。横に跳ぶと壁ぎわへ、後ろなら下がりながらよけて撃ち返せる）
+ *        ② 前に足した「障害物の位置 → 向きを変える」があれば外す（この相手には逆効果）
+ *        ③ 機体の武器ごと：マシンガン（撃ち合い隊）＝「攻撃」の「敵の位置」の角度 40 → 60、つぎに「接近」の「敵の位置」の距離 150 → 100／
+ *           大砲（鉄壁隊の紫）＝「接近」を外す（近づかずに撃ち合う）／格闘（突撃隊）＝なし
+ *        1対1：撃ち合い隊 はじめ 48（100戦）→ ①56 → ③角度 59 → 距離 64％（300戦）。突撃隊 43 → ①92。鉄壁隊 34 → ①73 → 接近なし 92％（100戦）
+ *      ストーリーの盤面・保存したチームでも、前の試合と同じ直し方がまた出て、そのあいだに盤面を直していたら、同じ段を出す（回避のジャンプがある盤面のとき）
+ *  2 直し方に「どこに置くか」がない・「START にする」を押してしまう
+ *    直し：文に「どのプロトコルの中の、どのチップの、どこを変えるか」を書く。「直す所を見る ▶」で、そのプロトコルを開き（小窓）、
+ *      中のチップを点線の枠で囲み、押すボタン（向きの「後ろ」・角度の欄）に指を出す。直しが入ったら指は「✕ 閉じる」→「▶ 挑戦状の相手ともう1回」へ。
+ *      右の列の黄色い欄（7z5b_ch170.js）にも「押すのは点線と指の所だけ（「START にする」は押さなくてOK）」と、直しが入ったら ✓ の1行
+ *  3 勝ったときの文：おすすめを写して自分で直した盤面で勝ったら「🏆 自分の直しで挑戦状に勝った！」と直した所（例：回避のジャンプ 右→後ろ）。
+ *    直していない（写しただけ）なら「おすすめのままで勝った」（自分の手順ではない、の今の文）
+ *  4 挑戦状を作る窓の「作った人」が空：欄の下にやさしい一言、最初に「📋 文をコピー」などを押したときだけ止めて欄を点線で示す（もう一度押せばそのまま作れる）
+ * ---- */
+var FW172={on:!/[?&]fw172=0(&|$)/.test(typeof location!=='undefined'?location.search||'':''),src:null,want:null,prev:null,last:null,lastBk:'',n:{ladder:0,go:0,nudge:0}};
+(function(){if(!FW172.on||typeof CH158==='undefined'||!CH158.on||typeof vdLose!=='function')return;
+  var EN={'✓ 入っている直し：{l}。':'✓ Fixes already in: {l}. ','つぎの一手：':'Next step: ',
+    '「回避」のジャンプ＝後ろ':'"Dodge" jump = Back','「攻撃」の角度 60':'"Attack" angle 60','「接近」なし':'No "Approach"',
+    'いちばん上の「回避」（START のプロトコル）を開いて、中の「{a}」の向きを「後ろ」に（右の欄の向きのボタン）。横に跳び続けると壁に追いこまれます。下がりながらよけると撃ち返せます':'Open "Dodge" at the top (the START protocol) and set the direction of "{a}" inside to "Back" (direction buttons on the right). Jumping sideways corners you against the wall; dodging backward lets you shoot back',
+    '（3機とも）':' (all 3 units)',
+    '前に足した「障害物の位置」→「向きを変える」を外そう（2つとも選んで Delete）。この相手には、向きを変えている間に撃たれて逆効果です':'Remove the "Obstacle" → "Turn" you added (select both and press Delete). Against this opponent you get shot while turning',
+    '「攻撃」（上から2つ目のプロトコル）を開いて、中の「敵の位置」の角度（扇形の幅）を いま {w} → 60 に。少し横にずれた相手にも撃てます':'Open "Attack" (2nd protocol) and set the angle (fan width) of "Enemy position" inside: now {w} → 60. You can shoot at enemies slightly off to the side',
+    '「接近」（上から3つ目のプロトコル）を選んで、Delete で外そう。大砲の機体は近づかずに、その場で撃ち合うほうが強い':'Select "Approach" (3rd protocol) and remove it with Delete. Cannon units do better trading shots from where they are',
+    '直しは全部入っています。相手の動きで負けることもあるので、このままもう1回挑もう':'All fixes are in. You can still lose to the opponent\'s moves, so try again as is',
+    'この「{a}」':'This "{a}"','ここを押して「後ろ」に':'Press here: "Back"','角度をここで 60 に':'Set the angle to 60 here','この「接近」を選んで Delete':'Select this "Approach" and press Delete','この「障害物の位置」と先の「向きを変える」を Delete':'Delete this "Obstacle" and the "Turn" after it',
+    '✓ 直しが入りました。「✕ 閉じる」で小窓を閉じてから、挑戦状にもう1回':'✓ Fix is in. Close the window with "✕ Close", then retry the challenge','✓ 直しが入りました。上の「▶ 挑戦状の相手ともう1回」で挑もう':'✓ Fix is in. Retry with "▶ Rematch the challenger" at the top',
+    '押すのは点線と指の所だけ（「START にする」は押さなくてOK）':'Only press where the dotted frame and finger point (no need to press "Set as START")',
+    '✓ 直しが入っています':'✓ Fix is in',
+    '🏆 自分の直しで挑戦状に勝った！':'🏆 Won the challenge with your own fix!','おすすめ「{n}」に、自分で直しを入れて勝ちました（直した所：{d}）':'You won by adding your own fix to the recommended "{n}" (changed: {d})',
+    '🏆 おすすめ「{n}」のままで勝った':'🏆 Won with the recommended "{n}" as is','直した所を1つ入れて勝つと「自分の直しで勝った」になるよ':'Win after making one fix yourself to make it "your own fix"',
+    '「回避」のジャンプ {a}→{b}':'"Dodge" jump {a} → {b}','この「{a}」を開く（ダブルクリック）':'Open this "{a}" (double-click)','「攻撃」の角度 {a}→{b}':'"Attack" angle {a} → {b}','「接近」を外した':'removed "Approach"','「接近」の距離 {a}→{b}':'"Approach" distance {a} → {b}','「接近」の距離 100':'"Approach" distance 100','距離をここで 100 に':'Set the distance to 100 here',
+    '「接近」（上から3つ目のプロトコル）を開いて、中の「敵の位置」の距離を いま {r} → 100 に。もう少し近づいてから撃ち合います':'Open "Approach" (3rd protocol) and set the distance of "Enemy position" inside: now {r} → 100. Get a bit closer before trading shots','チップ {n}か所':'{n} chip(s)',
+    'メタルプロトコルの挑戦状（自分の直しで）、':'',
+    'あなたの名前（ニックネーム）':'Your name (nickname)','作った人を入れると、だれからの挑戦状か相手に伝わります（入れなくても作れます）':'Add your name so they know who the challenge is from (optional)',
+    '「作った人」が空です。名前を入れると、だれからの挑戦状か伝わります。このままでよければ、もう一度押してね':'"Made by" is empty. Adding a name tells them who it is from. If that\'s fine, press again'};
+  try{if(typeof LT!=='undefined'&&LT.en)for(var k in EN)if(EN[k]&&!Object.prototype.hasOwnProperty.call(LT.en,k))LT.en[k]=EN[k];if(typeof LTS!=='undefined')LTS=null;}catch(e){}
+  var css=[];
+  function fc(){return !!(CH158.cur&&CH158.cur.fc162);}
+  function isRec(id){return !!(id&&typeof ch158Rec==='function'&&ch158Rec(id));}
+  function ckey(c){return c?String(c.card||c.code||c.name||''):'';}
+  function battle(){return typeof inBattle!=='undefined'&&inBattle;}
+  function aName(a){var x=R.ACT&&R.ACT[a];return x?L(x.name):a;}
+  function jumpShort(a){return aName(a).replace(/にジャンプ$|でジャンプ$/,'');}
+
+  /* ---- どのおすすめから来た盤面か（挑戦状ごとに覚える） ---- */
+  try{FW172.src=JSON.parse(localStorage.getItem('robo_fw172')||'null');}catch(e){FW172.src=null;}
+  function srcSave(){try{localStorage.setItem('robo_fw172',JSON.stringify(FW172.src));}catch(e){}}
+  if(typeof startBattle==='function'){var sb0=startBattle;startBattle=function(rp){try{if(rp&&rp.ch158&&CH158.cur&&!fc()&&CH158.my&&isRec(CH158.my.id)){FW172.src={k:ckey(CH158.cur),rec:CH158.my.id};srcSave();}}catch(e){}
+    FW172.want=null;mark(null);return sb0.apply(this,arguments);};}
+  // いまの結果の盤面が、おすすめ（そのまま・写して直した自分のチーム）ならその id
+  function friendRec(){if(typeof RP==='undefined'||!RP||!RP.ch158||!CH158.my||!CH158.cur||fc())return null;var id=CH158.my.id;if(isRec(id))return id;
+    if(id==='own'&&FW172.src&&FW172.src.k===ckey(CH158.cur))return FW172.src.rec;return null;}
+  FW172.friendRec=friendRec;
+
+  /* ---- 段 ---- */
+  function grpIdx(p,f){var r=-1;(p&&p.cells||[]).forEach(function(c,i){if(r<0&&c&&c.k==='g'&&(c.f===f||c.nm===({evd:'回避',atk:'攻撃',apr:'接近'})[f]))r=i;});return r;}
+  function inner(p,o){var c=p&&p.cells[o];return c&&c.k==='g'&&c.b&&c.b.cells?c.b.cells:null;}
+  function evdJump(p){if(typeof DR171!=='undefined'&&DR171.evdJump)return DR171.evdJump(p);var o=grpIdx(p,'evd'),cs=inner(p,o),r=null;
+    if(cs)cs.forEach(function(x,j){if(!r&&x&&x.k==='a'&&R.ACT[x.a]&&R.ACT[x.a].cat==='jump')r={o:o,i:j,ch:x};});return r;}
+  function aprEn(p){var o=grpIdx(p,'apr'),cs=inner(p,o),r=null;if(cs)cs.forEach(function(x,j){if(!r&&x&&x.k==='c'&&x.c&&x.c.t==='en')r={o:o,i:j,ch:x};});return r;}
+  function atkEn(p){var o=grpIdx(p,'atk'),cs=inner(p,o),r=null;if(cs)cs.forEach(function(x,j){if(!r&&x&&x.k==='c'&&x.c&&x.c.t==='en')r={o:o,i:j,ch:x};});return r;}
+  // 足した「障害物の位置／壁が近い」→ はい の先が「向きを変える」
+  function harmObs(p){var r=null;function look(cs,o,inr){cs.forEach(function(x,j){if(r||!x||x.k!=='c'||!x.c||!(x.c.t==='ob'||x.c.t==='wall'))return;var y=nIdx(j,x.y),z=y>=0?cs[y]:null;
+      if(z&&z.k==='a'&&(z.a==='tr'||z.a==='tl'))r={o:inr?o:j,i:inr?j:-1,yi:y};});}
+    if(!p||!p.cells)return null;look(p.cells,-1,false);p.cells.forEach(function(c,o){if(!r&&c&&c.k==='g'&&c.b&&c.b.cells)look(c.b.cells,o,true);});return r;}
+  // 盤面の段の一覧（done＝入っている）。1章の答えの形（回避の中にジャンプ）の盤面だけ
+  function steps(p){var j=evdJump(p);if(!j)return [];var out=[{id:'jump',done:j.ch.a==='jb',o:j.o,i:j.i,a:j.ch.a,lab:L('「回避」のジャンプ＝後ろ')}];
+    var h=harmObs(p);if(h)out.push({id:'obs',done:false,o:h.o,i:h.i});
+    var wp=p.weapon;
+    if(wp==='mg'){var e=atkEn(p);if(e)out.push({id:'atkw',done:(e.ch.c.w|0)>=60,o:e.o,i:e.i,w:e.ch.c.w|0,lab:L('「攻撃」の角度 60')});
+      var q=aprEn(p);if(q)out.push({id:'aprr',done:(q.ch.c.r|0)<=100,o:q.o,i:q.i,r:q.ch.c.r|0,lab:L('「接近」の距離 100')});}
+    else if(wp==='lcannon'||wp==='art'){var a=grpIdx(p,'apr');out.push({id:'noapr',done:a<0,o:a,lab:L('「接近」なし')});}
+    return out;}
+  FW172.steps=steps;
+  function stepText(s,team){
+    if(s.id==='jump')return L('いちばん上の「回避」（START のプロトコル）を開いて、中の「{a}」の向きを「後ろ」に（右の欄の向きのボタン）。横に跳び続けると壁に追いこまれます。下がりながらよけると撃ち返せます',{a:aName(s.a)})+(team?L('（3機とも）'):'');
+    if(s.id==='obs')return L('前に足した「障害物の位置」→「向きを変える」を外そう（2つとも選んで Delete）。この相手には、向きを変えている間に撃たれて逆効果です');
+    if(s.id==='atkw')return L('「攻撃」（上から2つ目のプロトコル）を開いて、中の「敵の位置」の角度（扇形の幅）を いま {w} → 60 に。少し横にずれた相手にも撃てます',{w:s.w});
+    if(s.id==='aprr')return L('「接近」（上から3つ目のプロトコル）を開いて、中の「敵の位置」の距離を いま {r} → 100 に。もう少し近づいてから撃ち合います',{r:s.r});
+    if(s.id==='noapr')return L('「接近」（上から3つ目のプロトコル）を選んで、Delete で外そう。大砲の機体は近づかずに、その場で撃ち合うほうが強い');
+    return '';}
+  function stepGo(s,bi){var g={bi:bi,o:s.o,lab:'',fw:{id:s.id,i:s.i}};
+    if(s.id==='jump'){g.fw.lab=L('この「{a}」',{a:aName(s.a)});g.fw.btn='#dirseg button[data-a="jb"]';g.fw.blab=L('ここを押して「後ろ」に');}
+    else if(s.id==='atkw'){g.fw.lab=L('この「{a}」',{a:L('敵の位置')});g.fw.field=/^角度/;g.fw.blab=L('角度をここで 60 に');}
+    else if(s.id==='aprr'){g.fw.lab=L('この「{a}」',{a:L('敵の位置')});g.fw.field=/^距離/;g.fw.blab=L('距離をここで 100 に');}
+    else if(s.id==='noapr'){g.fw.lab=L('この「接近」を選んで Delete');}
+    else if(s.id==='obs'){g.fw.lab=L('この「障害物の位置」と先の「向きを変える」を Delete');}
+    return g;}
+  // 段をそのまま入れる（自動テストの測り用。画面からは使わない＝数字は本人が入れる）
+  function applyStep(p,s){var q=clone(p),cs;if(s.id==='jump'){cs=inner(q,s.o);cs[s.i].a='jb';}
+    else if(s.id==='obs'){var c=s.i>=0?inner(q,s.o):q.cells,x=c[s.i>=0?s.i:s.o],y=nIdx(s.i>=0?s.i:s.o,x.y);c[s.i>=0?s.i:s.o]=null;if(y>=0)c[y]=null;}
+    else if(s.id==='atkw'){cs=inner(q,s.o);cs[s.i].c.w=60;}else if(s.id==='aprr'){cs=inner(q,s.o);cs[s.i].c.r=100;}else if(s.id==='noapr'){q.cells[s.o]=null;}return q;}
+  FW172.applyStep=applyStep;
+  FW172.next=function(p){return steps(p).filter(function(s){return !s.done;})[0]||null;};
+
+  /* ---- 1 直し方を段で（vdLose を包む。7z5b_ch170.js の包みのさらに外） ---- */
+  function sig(){try{return JSON.stringify(RP.segs[0].mine.map(function(p){return p.cells;}));}catch(e){return '';}}
+  var vl0=vdLose;vdLose=function(o){var v=vl0.apply(this,arguments);try{v=ladder(v);}catch(e){}return v;};
+  function ladder(v){if(!v||v.trial||typeof RP==='undefined'||!RP||!RP.ch158||fc()||!CH158.cur)return v;
+    var bk=typeof VD!=='undefined'?VD.key:'',k=ckey(CH158.cur);if(bk!==FW172.lastBk){FW172.prev=FW172.last;FW172.lastBk=bk;}
+    FW172.last={k:k,fix:v.fix,sig:sig()};
+    var rec=friendRec(),pv=FW172.prev,rep=!!(pv&&pv.k===k&&pv.fix===v.fix&&pv.sig!==FW172.last.sig);
+    if(!rec&&!rep)return v;
+    var b=S.bots[v.bi];if(!b||b.tm!==0)return v;var ss=steps(b.prog);if(!ss.length)return v;
+    var team=S.bots.filter(function(x){return x.tm===0;}).length>=2,done=ss.filter(function(s){return s.done&&s.lab;}),nx=ss.filter(function(s){return !s.done;})[0];
+    var pre=done.length?L('✓ 入っている直し：{l}。',{l:done.map(function(s){return s.lab;}).join('・')}):'';
+    v=Object.assign({},v);
+    if(nx){v.fix=pre+(done.length?L('つぎの一手：'):'')+stepText(nx,team);v.go=stepGo(nx,v.bi);v.fw172=nx.id;}
+    else{v.fix=pre+L('直しは全部入っています。相手の動きで負けることもあるので、このままもう1回挑もう');v.go=null;v.fw172='again';}
+    v.fwDone=done.length;FW172.n.ladder++;return v;}
+
+  /* ---- 2 直す所を見る：プロトコルを開いて、点線の枠と指 ---- */
+  function curProg(){if(typeof inCtx==='undefined'||!inCtx)return st.prog;var t=clone(inCtx.top),c=t.cells[inCtx.idx];if(c&&c.b){c.b=Object.assign({},c.b,{cells:clone(st.prog.cells)});}return t;}
+  function wantDone(){var w=FW172.want;if(!w)return false;var p=curProg();if(w.id==='jump'){var j=evdJump(p);return !!(j&&j.ch.a==='jb');}
+    if(w.id==='atkw'){var e=atkEn(p);return !!(e&&(e.ch.c.w|0)>=60);}if(w.id==='aprr'){var a=aprEn(p);return !!(a&&(a.ch.c.r|0)<=100);}if(w.id==='noapr')return grpIdx(p,'apr')<0;if(w.id==='obs')return !harmObs(p);return false;}
+  FW172.wantDone=wantDone;
+  function clear(){document.body.classList.remove('fw172in','fw172out');[].forEach.call(document.querySelectorAll('.fw172t,.fw172b'),function(x){x.classList.remove('fw172t','fw172b');});}
+  function arrow(t,lab){if(typeof guideArrow!=='function')return;guideArrow(t,lab);}
+  // 点線の枠と指を出し直す（描き直しのたび）
+  function mark(w){clear();if(!w){if(FW172.arrowOn){arrow(null);FW172.arrowOn=0;}return;}
+    if(typeof page==='undefined'||page!=='chip'||battle()){return;}
+    if(wantDone()){if(FW172.arrowOn){arrow(null);FW172.arrowOn=0;}document.body.classList.toggle('fw172in',!!(typeof inCtx!=='undefined'&&inCtx));document.body.classList.toggle('fw172out',!(typeof inCtx!=='undefined'&&inCtx));return;}/* 指は出さない（上の帯の小さな字・右の札に重なるため）。点線と黄色い欄の ✓ の1行で示す */
+    var ctx=typeof inCtx!=='undefined'&&inCtx,cell=null;
+    if(w.i>=0){if(ctx&&ctx.idx===w.o)cell=c1Cell(w.i);else if(!ctx)cell=c1Cell(w.o);}else if(!ctx)cell=c1Cell(w.o);
+    if(cell)cell.classList.add('fw172t');
+    var b=null;if(ctx&&w.btn)b=document.querySelector(w.btn);if(ctx&&w.field){[].forEach.call(document.querySelectorAll('#chiped label'),function(x){if(!b&&w.field.test((x.textContent||'').trim())&&x.parentNode)b=x.parentNode;});}
+    if(b&&b.getBoundingClientRect().width>0){b.classList.add('fw172b');try{b.scrollIntoView({block:w.field?'center':'nearest'});}catch(e){}arrow(b,w.blab);FW172.arrowOn=1;}
+    else if(cell){arrow(cell,w.i>=0&&!ctx?L('この「{a}」を開く（ダブルクリック）',{a:w.gname||''}):w.lab);FW172.arrowOn=1;}}
+  FW172.mark=function(){try{mark(FW172.want);}catch(e){}};
+  if(typeof vd158Go==='function'){var vg0=vd158Go;vd158Go=function(g){if(!g||!g.fw)return vg0.apply(this,arguments);FW172.n.go++;
+    var f=g.fw,w={id:f.id,o:g.o,i:f.i>=0?f.i:-1,lab:f.lab,btn:f.btn,blab:f.blab,field:f.field,c:CH158.cur};
+    try{var gp=S.bots[g.bi].prog.cells[g.o];w.gname=gp&&gp.k==='g'?(R.isMy(gp)?R.myName(gp.nm):''):'';}catch(e){}
+    FW172.want=null;gotoChip(g.bi,g.o);FW172.want=w;
+    setTimeout(function(){try{if(page!=='chip')return;if(w.i>=0&&!(typeof inCtx!=='undefined'&&inCtx)&&typeof enterFolder==='function')enterFolder(w.o);
+      if(w.i>=0){selCell=w.i;selEnd=-1;}else selCell=w.o;if(typeof LAYB!=='undefined'){LAYB.tab='set';LAYB.manual=true;}renderEdit();if(typeof laybShow==='function')try{laybShow();}catch(e){}mark(w);}catch(e){}},150);};}
+  var re0=renderEdit;renderEdit=function(){var r=re0.apply(this,arguments);try{if(FW172.want){if(!CH158.cur||FW172.want.c!==CH158.cur)FW172.want=null;mark(FW172.want);note();}}catch(e){}return r;};
+  if(typeof setPage==='function'){var sp0=setPage;setPage=function(){var r=sp0.apply(this,arguments);try{if(FW172.want&&page!=='chip'){FW172.want=null;mark(null);}}catch(e){}return r;};}
+  if(typeof leaveFolder==='function'){var lf0=leaveFolder;leaveFolder=function(){var r=lf0.apply(this,arguments);try{if(FW172.want)setTimeout(FW172.mark,0);}catch(e){}return r;};}
+  // 右の列の黄色い欄（7z5b_ch170.js の #tw128hint.ca170）に1行：押す所／✓ 直しが入った
+  function note(){var b=$('tw128hint');if(!b||!b.classList.contains('ca170'))return;var o=$('fw172note');if(!FW172.want){if(o)o.remove();return;}
+    if(!o){o=el('span','fw172note');o.id='fw172note';}var ok=wantDone(),ctx=typeof inCtx!=='undefined'&&inCtx;
+    o.classList.toggle('ok',ok);o.textContent=ok?(ctx?L('✓ 直しが入りました。「✕ 閉じる」で小窓を閉じてから、挑戦状にもう1回'):L('✓ 直しが入りました。上の「▶ 挑戦状の相手ともう1回」で挑もう')):L('押すのは点線と指の所だけ（「START にする」は押さなくてOK）');
+    var f=b.querySelector('.ca170f');if(f&&f.nextSibling!==o)f.parentNode.insertBefore(o,f.nextSibling);else if(!f&&o.parentNode!==b)b.appendChild(o);}
+  css.push('#boardbox .fw172t{outline:3px dashed #ffd23f!important;outline-offset:2px;border-radius:8px}',
+    '.fw172b{outline:3px dashed #ffd23f!important;outline-offset:3px;border-radius:8px}',
+    '#tw128hint.ca170 .fw172note{display:block;margin-top:4px;padding-top:4px;border-top:1px dashed rgba(255,216,77,.35);color:#ffe9a6;font-weight:700}',
+    '#tw128hint.ca170 .fw172note.ok{color:#8ff0b0}',
+    /* 直しが入ったあと：小窓の「✕ 閉じる」→ 上の「▶ 挑戦状の相手ともう1回」（描き直しで作り直されるので body の札で） */
+    'body.fw172in .fback,body.fw172out #trylast,body.fw172out #start,body.fw172out #vsgo{outline:3px dashed #ffd23f!important;outline-offset:3px}');
+
+  /* ---- 3 勝ったときの文：自分の直しで／おすすめのまま ---- */
+  function diffs(mine,base){var out=[],n=0;(mine||[]).forEach(function(p,k){var q=base&&base[k];if(!p||!q)return;
+      var a=evdJump(q),b=evdJump(p);if(a&&b&&a.ch.a!==b.ch.a){out.push(L('「回避」のジャンプ {a}→{b}',{a:jumpShort(a.ch.a),b:jumpShort(b.ch.a)}));}
+      var e0=atkEn(q),e1=atkEn(p);if(e0&&e1&&(e0.ch.c.w|0)!==(e1.ch.c.w|0))out.push(L('「攻撃」の角度 {a}→{b}',{a:e0.ch.c.w|0,b:e1.ch.c.w|0}));
+      var r0=aprEn(q),r1=aprEn(p);if(r0&&r1&&(r0.ch.c.r|0)!==(r1.ch.c.r|0))out.push(L('「接近」の距離 {a}→{b}',{a:r0.ch.c.r|0,b:r1.ch.c.r|0}));
+      if(grpIdx(q,'apr')>=0&&grpIdx(p,'apr')<0)out.push(L('「接近」を外した'));
+      var x=JSON.stringify(p.cells),y=JSON.stringify(q.cells);if(x!==y)n++;});
+    var u=[];out.forEach(function(s){if(u.indexOf(s)<0)u.push(s);});if(!u.length&&n)u.push(L('チップ {n}か所',{n:n}));return u;}
+  FW172.diffs=diffs;
+  function winFix(w){var box=$('ch158res');if(!box||box.dataset.fw172||w!==0)return;var rec=friendRec();if(!rec||CH158.my.id!=='own')return;box.dataset.fw172='1';
+    var r=ch158Rec(rec),base=null;try{base=ch158RecTeam(r);}catch(e){}var d=diffs(RP.segs[0].mine,base),hd=box.querySelector(':scope>b');
+    var old=box.querySelector('.cf169rn');if(old)old.remove();
+    if(d.length){if(hd)hd.textContent=L('🏆 自分の直しで挑戦状に勝った！');var p=el('p','cf169rn fw172win',L('おすすめ「{n}」に、自分で直しを入れて勝ちました（直した所：{d}）',{n:r.name,d:d.join('・')}));box.insertBefore(p,hd?hd.nextSibling:box.firstChild);
+      var a=$('ch158tw');if(a){try{var u=a.href,i=u.indexOf('text='),t=decodeURIComponent(u.slice(i+5));t=t.replace(L('メタルプロトコルの挑戦状（自分の手順で）、'),L('メタルプロトコルの挑戦状（自分の直しで）、'));a.href=u.slice(0,i+5)+encodeURIComponent(t);a.dataset.kind='fix';}catch(e){}}}
+    else{if(hd)hd.textContent=L('🏆 おすすめ「{n}」のままで勝った',{n:r.name});var p2=el('p','cf169rn',L('直した所を1つ入れて勝つと「自分の直しで勝った」になるよ'));box.insertBefore(p2,hd?hd.nextSibling:box.firstChild);}}
+  if(typeof duelResUi==='function'){var dr0=duelResUi;duelResUi=function(w){var r=dr0.apply(this,arguments);try{if(typeof RP!=='undefined'&&RP&&RP.ch158)winFix(w);}catch(e){}return r;};}
+  css.push('#res .fw172win{color:#8ff0b0}');
+
+  /* ---- 4 作った人が空：やさしく促す ---- */
+  if(typeof CH158.make==='function'){var mk0=CH158.make;CH158.make=function(){var r=mk0.apply(this,arguments);try{nudge();}catch(e){}return r;};}
+  function nudge(){var i2=$('ch158user');if(!i2||i2.dataset.fw172)return;i2.dataset.fw172='1';i2.placeholder=L('あなたの名前（ニックネーム）');
+    var row=i2.closest('.chrow')||i2.parentNode,h=el('p','hint fw172u',L('作った人を入れると、だれからの挑戦状か相手に伝わります（入れなくても作れます）'));h.id='fw172u';row.parentNode.insertBefore(h,row.nextSibling);
+    var asked=false;function empty(){return !String(i2.value||'').trim();}
+    function upd(){var e=empty();h.classList.toggle('hide',!e);if(!e)i2.classList.remove('fw172b');}
+    i2.addEventListener('input',upd);upd();
+    var w=$('ch158');if(!w)return;
+    w.addEventListener('click',function(ev){var t=ev.target&&ev.target.closest?ev.target.closest('#ch158copy,#ch158code,#ch158share'):null;if(!t||asked||!empty()||!$('ch158user')||$('ch158user')!==i2)return;
+      asked=true;ev.preventDefault();ev.stopPropagation();FW172.n.nudge++;i2.classList.add('fw172b');try{i2.focus();}catch(e){}
+      var m=$('ch158mmsg');if(m)m.textContent=L('「作った人」が空です。名前を入れると、だれからの挑戦状か伝わります。このままでよければ、もう一度押してね');},true);}
+  css.push('#ch158 .fw172u{margin:-2px 0 6px;font-size:12px;color:#ffd35a}#ch158 .fw172u.hide{display:none}');
+
+  var s=el('style');s.id='fw172css';s.textContent=css.join('\n');document.head.appendChild(s);
 })();
 })();
 </script>
