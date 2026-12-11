@@ -1945,7 +1945,7 @@ body.pc:not(.pgall).pg-robo #motions{display:grid;grid-template-columns:repeat(6
 <div id="shell">
 <aside id="side" aria-label="メニュー" data-l-aria>
   <div class="brand"><button id="navtog" data-nav="toggle" title="メニューを開く・たたむ" data-l-title aria-label="メニューを開く・たたむ" data-l-aria aria-expanded="true"><i></i><i></i><i></i></button>
-    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.161（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
+    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.162（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
   <nav id="pages" aria-label="ページ" data-l-aria>
     <button data-nav="story" id="nav-story" class="stog" title="ストーリー中と自由に組むを切りかえる" data-l-title><i data-ni="story"></i><span>ストーリー</span></button>
     <button data-pg="story" id="nav-stlist" class="sub" title="ストーリーの面の一覧：面を選んで始める" data-l-title><i data-ni="list"></i><span data-l>面を選ぶ</span></button>
@@ -21876,6 +21876,7 @@ function rescueSkip(id){var sy=st.story,i=storyIdx(id),s=R.storyStage(id),nx=R.S
  *   いちばん上の版が、画面の上の版の表示（page.html の「試作 vX」）と同じになるようにする（build.js が確かめる）
  * 見た版は端末に保存（localStorage の robo_seen_ver）。自動のテスト（Playwright など navigator.webdriver のとき）は自動で出さない（ほかの画面の確かめのじゃまをしないため） */
 var CHANGES=[
+{v:'v0.162',d:'2026-12-11',l:['1章をクリアすると、キットから挑戦状が届きます。1回戦ってみると、友だちにも挑戦状を送れることが分かります（「あとで」なら対戦の「✉ 挑戦状」に残ります）','試合の始まりに短い「出撃」の演出（クリックで飛ばせる。設定の「画面・カメラ」で あり／短く／なし）','ストーリーの面の始めに、立会いAIの「盤面を封印します」']},
 {v:'v0.161',d:'2026-12-11',l:['挑戦状の「📤 共有」が反応しないことがあったのを直しました：共有が使えない画面では、文をコピーしてお知らせします']},
 {v:'v0.160',d:'2026-12-11',l:['挑戦状にリンクが付きました：リンクを押すと体験版（sueno-office.github.io/metapro-play）が開いて、すぐ挑戦状の相手と対戦できます。X にもリンクごと投稿できます']},
 {v:'v0.159',d:'2026-12-11',l:['✉ 挑戦状：自分のチームを挑戦状（コード）にして友だちに送れます。受け取った人はタイトルか対戦の「挑戦状を受ける」に貼るだけで、すぐ対戦できます','はじめての人向けに、選ぶだけで使える「おすすめチーム」3つ（撃ち合い隊・突撃隊・鉄壁隊）','対戦の結果に「決め手」（勝ち）と「負けた理由＋直し方」（負け）が出ます。「直す所を見る」でそのチップが光ります','勝ったら結果から「🎬 勝利の10秒動画」を1回で書き出せます（X に投稿もできます）']},
@@ -33273,7 +33274,8 @@ function ch158RecTeam(r){return r.m.map(function(x,k){var t=null;(R.TEMPLATES||[
   function fresh(tm){return !tm||tm.every(function(p){return typeof duelFresh==='function'?duelFresh(p):false;});}
   function newbie(){try{return (typeof titleFirst==='function'&&titleFirst())||fresh(own());}catch(e){return true;}}
   function opts(){var o=[],m=own();if(m&&!newbie())o.push({id:'own',name:L('自分のチーム'),d:teamNames(m),team:m});
-    CH158_REC.forEach(function(r){o.push({id:r.id,name:r.name,d:L(r.d),team:ch158RecTeam(r),rec:1});});return o;}
+    CH158_REC.forEach(function(r){o.push({id:r.id,name:r.name,d:L(r.d),team:ch158RecTeam(r),rec:1});});
+    if(typeof CH158.opts==='function')try{o=CH158.opts(o)||o;}catch(e){}/* v0.162：外から選ぶチームを足す入口（7t_firstch162.js） */return o;}
   function dots(tm){var s=el('span','chdots');tm.forEach(function(p){var i=el('i','nbd');i.style.background=R.BODIES[R.bodyOf(p)].color;i.title=R.BODIES[R.bodyOf(p)].name;s.appendChild(i);});return s;}
   // おすすめを自分のチームに写して、チップ配置を開く（中を開いて直す）
   function recCopy(r){if(typeof inBattle!=='undefined'&&inBattle)leaveBattle();if(st.story&&st.story.cur)storyLeave(true);duelStop();close();if(typeof TTL!=='undefined'&&TTL.on)titleOpen(false);
@@ -33453,6 +33455,7 @@ function ch158RecTeam(r){return r.m.map(function(x,k){var t=null;(R.TEMPLATES||[
     '#ttl .trow .tch158{flex:1.45;font-size:16px;white-space:nowrap}#ttl .trow:has(.tch158) .tbtn:not(.tch158){font-size:16px}';
   document.head.appendChild(s);
 
+  CH158.open=open;CH158.make=openMake;/* v0.162：ほかのファイルから挑戦状の窓・作る窓を開く（7t_firstch162.js） */
   /* ---- 確認用（自動テスト） ---- */
   window.__ch158={open:openPaste,make:openMake,read:function(t){return cardRead(pick(t)).then(function(c){if(c){open(c,'test');return true;}return false;});},
     state:function(){return {cur:CH158.cur?{name:CH158.cur.name,user:CH158.cur.user,lock:CH158.cur.lock,n:CH158.cur.team.length}:null,my:CH158.my?CH158.my.id:'',armed:CH158.armed,pick:CH158.pick};},
@@ -33730,6 +33733,318 @@ var SH161={on:!/[?&]share161=0/.test(location.search)};
     catch(err){done=true;clearTimeout(tm);fallback();}
   },true);
 })();
+
+/* ---- v0.162 作業（team/v162a）1章のあとに届く挑戦状（チケット：はじめての人を対戦・挑戦状へ）。つまみ FC162（URL ?firstch162=0 で off＝v0.161 と同じ） ----
+ *  ねらい（sueさん）：はじめての人はストーリーだけ遊んで、対戦や挑戦状に気づかない。1章クリアのあとに、ゲームの中の人物から挑戦状が届き、1回対戦 → 友だちにも送れると知る。
+ *  流れ：1章クリアの窓（46b_ch1rew.js の chClearShow）を閉じたら「✉ 挑戦状が届いた」の小窓（差出人キット・2〜3行）
+ *    「受けて立つ」→ 既存の挑戦状の窓（7p_challenge158.js の CH158.open）。相手＝キットの練習機（1-6 のアンヴィルの手順の写し・1対1）。
+ *       自分＝1章の盤面（いちばん上・選んだ状態）／自分のチーム（あれば）／おすすめ（撃ち合い隊・突撃隊の1機目）
+ *    結果：勝っても負けても「このチームを友だちに送ると、友だちと対戦できるよ」＋「✉ 挑戦状を作る」（既存の作る窓）＋「ストーリーの続きへ」
+ *    「あとで」→ 章クリアのあとの案内（いつもの流れ）へ。対戦の「✉ 挑戦状」のタブに「届いた挑戦状（キット）」が残り、いつでも受けられる
+ *  実績のお知らせが出ている間は、消えるのを待ってから小窓を出す（重ならないように）
+ *  1回届いたら、章クリアのたびには出さない。印は st.story.seen（fc162＝届いた・fc162p＝戦った。保存・同期は seen のまま）。ストーリーの進み・★には入らない（挑戦状の試合は story なし）
+ *  強さ：node tools/fc162_bal.js（1章クリア直後の盤面で 40〜70％ ほど。おすすめの鉄壁隊は 1対1 だと 3％ なので出さない）
+ *  元のファイルで変えたのは 7p_challenge158.js の2行だけ（選ぶチームを足す入口 CH158.opts・窓を開く CH158.open／CH158.make を外へ出す）
+ *  確かめ：python3 tools/ui_firstch162.py
+ */
+var FC162={on:!/[?&]firstch162=0(&|$)/.test(typeof location!=='undefined'?location.search||'':''),done:null};
+(function(){if(!FC162.on||typeof CH158==='undefined'||!CH158.on||typeof chClearShow!=='function')return;
+  var WHO='kit',NAME=L('キット'),TEAM=L('キットの練習機'),
+    LINES=[['アンヴィルの手順、写しておいた。倉庫の練習機に入れたよ',''],['ヒヨコで、もう1回勝てる？ 1対1、1回だけ','laugh'],['壊しても、直すのはあたし。気にしないで','shy']];
+  function sy(){return st.story||(st.story={seen:{}});}
+  function seen(k){var s=sy();return !!(s.seen&&s.seen[k]);}
+  function mark(k){var s=sy();if(!s.seen)s.seen={};if(s.seen[k])return;s.seen[k]=1;try{save();}catch(e){}}
+  // 相手：1-6 のアンヴィルの手順（紫の砲撃機）を1機
+  function foe(){var p=clone(R.storyStage('1-6').foe);delete p.pos;p.name=L('アンヴィル写し');return [p];}
+  // 自分の1章の盤面（ヒヨコ）：1-6 の盤面 → なければ 1-6 の答え
+  function board(){var p=null;try{if(st.story&&st.story.cur==='1-6')storyKeep();var c=st.story&&st.story.boards&&st.story.boards['1-6'];if(c)p=safeDecode(c);}catch(e){}
+    if(!p)try{p=R.storyAnswer('1-6');}catch(e){}if(!p)return null;p=clone(p);delete p.pos;if(!R.nameNorm(p.name))p.name=L('ヒヨコ');return p;}
+  function cur(){return CH158.cur&&CH158.cur.fc162?CH158.cur:null;}
+
+  /* ---- 挑戦状の窓を開く ---- */
+  function accept(){var tm=foe();edSnd('pick');
+    cardMake({name:TEAM,user:NAME,star:null,lock:true,code:R.encodeTeam(tm),team:tm}).then(cardRead).then(function(c){if(!c)return;c.fc162=1;CH158.pick='fc162b';CH158.open(c,'fc162');});}
+  // 選ぶチーム：1章の盤面をいちばん上に。1対1 なので、自分のチーム・おすすめは1機目で戦う
+  CH158.opts=function(o){if(!cur())return o;var out=[],b=board();
+    if(b)out.push({id:'fc162b',name:L('1章の盤面（{n}）',{n:R.nameNorm(b.name)||L('ヒヨコ')}),d:L('1章で組んだ手順のまま戦う'),team:[b]});
+    o.forEach(function(x){if(x.id==='guard')return;/* 鉄壁隊（紫）は 1対1 のアンヴィルにほぼ勝てない（3％） */
+      var y={id:x.id,name:x.name,team:x.team.slice(0,1),rec:x.rec};y.d=L('1機目の{b}で戦う',{b:R.BODIES[R.bodyOf(y.team[0])].name});out.push(y);});
+    return out;};
+
+  /* ---- 届いた小窓 ---- */
+  function letterClose(){var w=$('fc162');if(w)w.remove();}
+  // 実績のお知らせ（46a_achv.js の #achtoast・46b_ch1rew.js の順番待ち ACHQ）が出ている間は待って、消えてから出す（重ならないように。長くても 8秒）
+  function toastOn(){var e=$('achtoast');return !!(e&&e.className!=='hide')||(typeof ACHQ!=='undefined'&&ACHQ.length>0);}
+  function letter(done,n){n=n|0;if(n<32&&toastOn()){mark('fc162');setTimeout(function(){letter(done,n+1);},250);return;}
+    letterClose();mark('fc162');
+    var w=el('div');w.id='fc162';w.setAttribute('role','dialog');w.setAttribute('aria-label',L('挑戦状が届いた'));
+    var c=el('div','in');w.appendChild(c);c.appendChild(el('div','fch',L('✉ 挑戦状が届いた')));
+    var g=el('div','fcg');c.appendChild(g);var src=typeof portraitImg==='function'?portraitImg(WHO,'laugh'):null;
+    if(src){var im=el('img');im.src=src;im.alt=NAME;g.appendChild(im);}
+    var t=el('div','fct');t.appendChild(el('b',null,L('差出人：{n}',{n:NAME})));LINES.forEach(function(x){t.appendChild(el('p',null,'「'+L(x[0])+'」'));});g.appendChild(t);
+    c.appendChild(el('p','hint fcn',L('{t}（1対1）と戦います。ストーリーの★や進みには関係ありません',{t:TEAM})));
+    var r=el('div','fcb'),go=el('button','btn go',L('⚔ 受けて立つ'));go.id='fc162go';go.type='button';
+    var lt=el('button','btn',L('あとで'));lt.id='fc162later';lt.type='button';r.appendChild(go);r.appendChild(lt);c.appendChild(r);
+    document.body.appendChild(w);try{go.focus();}catch(e){}
+    var fin=false;function next(){if(fin)return;fin=true;letterClose();if(done)done();}
+    go.onclick=function(){next();try{duelNudge(false);}catch(e){}/* 章クリアのあとの案内は閉じて、挑戦状へ */accept();};
+    lt.onclick=function(){edSnd('pick');next();};
+    w.addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();lt.onclick();}});}
+  // 1章クリアの窓を閉じたあと（1回だけ）
+  var cc0=chClearShow;chClearShow=function(ch,done){var a=arguments;
+    if(ch===1&&!seen('fc162')&&st.story&&st.story.done&&st.story.done['1-6']){a=[].slice.call(arguments);a[1]=function(){letter(done);};}
+    return cc0.apply(this,a);};
+
+  /* ---- 結果 ---- */
+  function nextStage(){var nx=null;R.STORY.stages.forEach(function(s){if(nx||s.ch<2||(st.story.done&&st.story.done[s.id]))return;
+      if(typeof storyOpen==='function'&&!storyOpen(s.id))return;if(typeof edLocked==='function'&&edLocked(s.id))return;nx=s;});return nx;}
+  function resAdd(){var o=$('fc162res');if(o)o.remove();if(!RP||!RP.ch158||!cur())return;var box=$('ch158res');if(!box)return;mark('fc162p');
+    var bk=$('ch158back');if(bk)bk.classList.add('hide');/* 作るボタンは下の案内にまとめる */
+    var g=el('div','fcres');g.id='fc162res';g.appendChild(el('p',null,L('このチームを友だちに送ると、友だちと対戦できるよ')));
+    var r=el('div','fcrb'),mk=el('button','btn go2',L('✉ 挑戦状を作る'));mk.id='fc162make';mk.type='button';
+    mk.onclick=function(ev){ev.stopPropagation();edSnd('pick');var my=CH158.my||{},rr=typeof ch158Rec==='function'?ch158Rec(my.id):null;
+      if(my.id==='fc162b')CH158.make(my.team,R.nameNorm(my.team[0].name)||L('ヒヨコ'));else if(rr)CH158.make(ch158RecTeam(rr),rr.name);else CH158.make();};
+    var sn=el('button','btn',L('ストーリーの続きへ ▶'));sn.id='fc162story';sn.type='button';
+    sn.onclick=function(ev){ev.stopPropagation();edSnd('pick');var nx=nextStage();leaveBattle();if(nx){storyEnter(nx.id);setPage('chip');}else{try{setPage('fight');}catch(e){}}renderEdit();};
+    r.appendChild(mk);r.appendChild(sn);g.appendChild(r);box.appendChild(g);}
+  var dr0=duelResUi;duelResUi=function(){var r=dr0.apply(this,arguments);try{resAdd();}catch(e){}return r;};
+
+  /* ---- 対戦の「✉ 挑戦状」のタブ：届いた挑戦状 ---- */
+  function tabCard(){var p=$('vsp-ch'),g=p&&p.querySelector('.chtab');if(!g||!seen('fc162')||$('fc162card'))return;
+    var c=el('div','chcard fccard');c.id='fc162card';var src=typeof portraitImg==='function'?portraitImg(WHO):null;if(src){var im=el('img');im.src=src;im.alt=NAME;c.appendChild(im);}
+    var t=el('span','cht');t.appendChild(el('b',null,L('✉ 届いた挑戦状（{n}）',{n:NAME})));t.appendChild(el('small',null,seen('fc162p')?L('{t}・1対1　✓ 戦った（何度でも受けられます）',{t:TEAM}):L('{t}・1対1　いつでも受けられます',{t:TEAM})));c.appendChild(t);
+    var b=el('button','btn go2',L('⚔ 受けて立つ'));b.id='fc162tabgo';b.type='button';b.onclick=accept;c.appendChild(b);g.insertBefore(c,g.firstChild);}
+  var vu0=vsUi;vsUi=function(){var r=vu0.apply(this,arguments);try{if(page==='vs'&&vsTabNow()==='ch')tabCard();}catch(e){}return r;};
+
+  /* ---- 見た目 ---- */
+  var s=el('style');s.textContent='#fc162{position:fixed;inset:0;z-index:330;background:rgba(6,9,14,.74);display:flex;align-items:center;justify-content:center;padding:12px}'+
+    '#fc162 .in{background:#141a26;border:2px solid var(--acc);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.6);width:100%;max-width:560px;padding:14px 18px 16px;box-sizing:border-box}'+
+    '#fc162 .fch{font-size:20px;font-weight:800;padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:10px}'+
+    '#fc162 .fcg{display:flex;gap:14px;align-items:flex-start}#fc162 .fcg img{flex:0 0 auto;width:110px;height:auto;border-radius:10px;background:#0d121b}'+
+    '#fc162 .fct{flex:1;min-width:0}#fc162 .fct b{display:block;font-size:15px;color:#e0703a;margin-bottom:4px}#fc162 .fct p{margin:4px 0;font-size:15px;line-height:1.5}'+
+    '#fc162 .fcn{margin:10px 0 0}#fc162 .fcb{display:flex;gap:10px;margin-top:12px}#fc162 .fcb .btn{width:auto;margin:0;flex:1 1 0;padding:12px 0;font-size:17px}#fc162 .fcb .go{flex:2 1 0}'+
+    '#res #fc162res{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}#res #fc162res p{margin:0 0 6px;font-weight:700;color:#ffd35a}.fcres .fcrb{display:flex;gap:6px;flex-wrap:wrap}'+
+    '.chcard.fccard{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:8px 12px;border-color:var(--acc)}.fccard img{width:40px;height:40px;object-fit:cover;object-position:top;border-radius:8px;background:#0d121b}.fccard .btn{flex:0 0 auto}';
+  document.head.appendChild(s);
+
+  /* ---- 確認用（自動テスト） ---- */
+  window.__fc162={letter:letter,accept:accept,state:function(){return {got:seen('fc162'),played:seen('fc162p'),cur:!!cur(),my:CH158.my?CH158.my.id:''};}};
+})();
+
+/* ---- v0.162b（チケット「出撃の短い演出」）：試合の始まりを「これから見守るぞ」とワクワクする場面に。つまみ SO162・URL ?sortie162=0 で止める ----
+ *  ねらい（sueさん「対戦の楽しさを知ってもらって流行らせたい」）。演出だけで、戦闘の計算・種・結果は一切変えない（READY の前に、止めたまま見せるだけ）。
+ *  ・READY の前に約2.3秒：シャッターが上がる → カメラが自分の機体の足もとからせり上がる（機体名とチーム名の帯がスッと入る）
+ *    → 相手の機体へ（相手の帯）→ いつもの開始のカメラへつなぎ「出撃」→ READY → GO!（今までどおり）。今ある3Dの機体とカメラだけ（新しい素材なし）
+ *  ・短く（約0.9秒）：全体を低い所から見上げ、両チームの帯と「出撃」だけ。設定「あり」でも、同じ相手と続けて戦うとき（このページを開いている間）は短く
+ *  ・画面のどこかを押す・キー（Esc 以外）で、いまの段を飛ばす。ボタン（組み直す など）を押したときは、演出を全部終えてからそのボタンが動く
+ *  ・設定（⚙）の「出撃の演出：あり／短く／なし」（端末に覚える localStorage robo_sortie162。既定は あり）
+ *  ・出すのは、ふつうに始めた試合（ストーリー・実戦・挑戦状・自由な対戦）だけ。見直し（REPLAY）・やり直し（RETRY）・場面から・直す前の試合（46i_intro96）・
+ *    動画の書き出し（57_replayvideo・7r_clip158。startBattle を通らない）には出ない
+ *  ・自動のテスト：URL に ?dbg があるとき・navigator.webdriver のときは出さない（ui_*.py が遅れないように）。?sortie162=1 で、そのときも出す（tools/ui_sortie162.py）
+ *  しくみ（PH162）：READY の前に「段」を順に流す小さな台。段は SO162（出撃）と 7v_seal162.js（立会いAIの封印）が足す。
+ *    段の間は intro を 1 のまま止め（INTRO_MS を大きくしておく）、READY の音と文字は最後に出す。元のファイル（40_battle.js・41_camera.js）は変えず、
+ *    startBattle・camFrame・sfx を外から包む
+ */
+var SO162={on:!/[?&]sortie162=0/.test(location.search),force:/[?&]sortie162=1/.test(location.search),full:2300,short:950,seen:{}};
+function so162Auto(){try{return /[?&]dbg(&|=|$)/.test(location.search)||!!navigator.webdriver;}catch(e){return false;}}
+function so162Mode(){var v='full';try{v=localStorage.getItem('robo_sortie162')||'full';}catch(e){}return v==='short'||v==='off'?v:'full';}
+function so162SetMode(v){try{localStorage.setItem('robo_sortie162',v);}catch(e){}}
+
+/* ---- 段を流す台（PH162） ---- */
+var PH162={on:false,makers:[],steps:[],i:-1,cur:null,rp:null,ms0:950,mute:0};
+function ph162El(){var w=$('wrap');if(!w)return null;var e=$('ph162');if(!e){e=el('div','');e.id='ph162';w.appendChild(e);}return e;}
+function ph162Want(rp,quick,t0){if(quick||t0>0||!rp||rp.intro)return false;if(typeof RV!=='undefined'&&RV.on)return false;
+  return PH162.makers.some(function(m){try{return !!m.want(rp);}catch(e){return false;}});}
+function ph162Begin(rp){
+  var steps=[];PH162.makers.forEach(function(m){try{if(m.want(rp)){var s=m.make(rp);if(s)steps.push(s);}}catch(e){}});
+  if(!steps.length)return false;
+  PH162.on=true;PH162.steps=steps;PH162.i=-1;PH162.cur=null;PH162.rp=rp;PH162.ms0=INTRO_MS;INTRO_MS=1e9;intro=1;
+  document.body.classList.add('ph162on');ph162Next();return true;}
+function ph162Next(){
+  if(!PH162.on)return;if(PH162.cur&&PH162.cur.stop)try{PH162.cur.stop();}catch(e){}
+  PH162.cur=null;PH162.i++;
+  if(PH162.i>=PH162.steps.length){ph162Done(true);return;}
+  var s=PH162.cur=PH162.steps[PH162.i];s.t=0;s.tok=PH162.i;
+  try{s.start(function(){if(PH162.cur===s)ph162Next();});}catch(e){ph162Next();}}
+// 全部終える。ready＝READY を出して、いつもの開始へ（false＝試合を離れたなどで、静かに片づけるだけ）
+function ph162Done(ready){
+  if(!PH162.on)return;var s=PH162.cur;PH162.on=false;PH162.cur=null;if(s&&s.stop)try{s.stop();}catch(e){}
+  PH162.steps.slice(PH162.i+1).forEach(function(x){if(x.cancel)try{x.cancel();}catch(e){}});
+  PH162.steps=[];document.body.classList.remove('ph162on');var e=$('ph162');if(e)e.innerHTML='';
+  INTRO_MS=PH162.ms0||950;
+  if(!ready||!inBattle||!S||RP!==PH162.rp||S.over)return;
+  if(paused)setPause(false);intro=1;last=0;banner('READY','');sfx('ready');dirty=dirty||1;}
+function ph162Skip(){if(!PH162.on||!PH162.cur)return;var s=PH162.cur;if(s.skip)s.skip();else ph162Next();}
+function ph162Frame(dt){
+  if(!PH162.on)return;
+  if(!inBattle||!S||RP!==PH162.rp||S.t>0||S.over){ph162Done(false);return;}
+  if(intro<=0&&!paused){ph162Done(false);return;}// ほかの所で READY が終わった（念のため）
+  intro=1;var s=PH162.cur;if(s&&s.frame){s.t+=dt;try{s.frame(s.t,dt);}catch(e){}}}
+(function(){
+  // startBattle：始める前に、段があるか決め（READY の音を後ろへ回すため）、始めたあとで段を流す
+  var sb0=startBattle;startBattle=function(rp,quick,t0){
+    if(PH162.on)ph162Done(false);
+    var want=ph162Want(rp,quick,t0);PH162.mute=want?1:0;var r;
+    try{r=sb0.apply(this,arguments);}finally{PH162.mute=0;}
+    if(want&&typeof G!=='undefined'&&G&&intro>0&&RP===rp)ph162Begin(rp);
+    return r;};
+  var sf0=sfx;sfx=function(k){if(PH162.mute&&k==='ready')return;return sf0.apply(this,arguments);};
+  // カメラ：いつものカメラ（開始の回りこみの頭）を計算したあとで、段のカメラに置きかえる
+  var cf0=camFrame;camFrame=function(it){var r=cf0.apply(this,arguments);if(PH162.on)ph162Frame(Math.min(100,hudDt||16.7));return r;};
+  // 押す・キーで飛ばす（捕捉段階で、元の「押すと止める／READY を飛ばす」より先に受ける）
+  document.addEventListener('click',function(e){if(!PH162.on)return;var t=e.target;if(!t||!t.closest)return;
+    if(t.closest('#talk'))return;if(!t.closest('#wrap'))return;
+    if(t.closest('button,a,input,select,textarea,label')){ph162Done(true);return;}// ボタンはそのまま動かす（演出は終える）
+    e.stopPropagation();e.preventDefault();ph162Skip();},true);
+  document.addEventListener('keydown',function(e){if(!PH162.on||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(['Shift','Control','Alt','Meta','Tab','CapsLock'].indexOf(e.key)>=0)return;
+    if(typeof modal77==='function'&&modal77())return;var tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT')return;
+    if(e.key==='Escape'){ph162Done(true);return;}// Esc（組み直す）は、そのまま元の動きへ
+    e.preventDefault();e.stopPropagation();ph162Skip();},true);
+  var cs=document.createElement('style');cs.textContent=[
+    '#ph162{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:10px;z-index:6}',
+    'body.ph162on #banner,body.ph162on #camlbl{visibility:hidden}',
+    // シャッター（横の板が並んだ扉が上へ上がる）
+    '#ph162 .so162sh{position:absolute;inset:0;background:repeating-linear-gradient(180deg,#2a313d 0 26px,#1d232d 26px 30px,#394252 30px 32px);box-shadow:0 6px 18px rgba(0,0,0,.7);transform:translateY(0)}',
+    '#ph162 .so162sh::after{content:"";position:absolute;left:0;right:0;bottom:0;height:10px;background:repeating-linear-gradient(135deg,#f2c230 0 14px,#1b1f27 14px 28px)}',
+    // 機体名とチーム名の帯
+    '#ph162 .so162b{position:absolute;bottom:22%;max-width:min(46%,520px);padding:8px 22px 9px;background:linear-gradient(90deg,rgba(8,12,20,.92),rgba(8,12,20,.72));color:#fff;opacity:0;transition:transform .32s cubic-bezier(.2,.9,.25,1),opacity .25s;white-space:nowrap}',
+    '#ph162 .so162b small{display:block;font-size:13px;letter-spacing:.12em;opacity:.85;overflow:hidden;text-overflow:ellipsis}',
+    '#ph162 .so162b b{display:block;font-size:clamp(20px,2.4vw,30px);font-weight:900;letter-spacing:.06em;font-style:italic;overflow:hidden;text-overflow:ellipsis}',
+    '#ph162 .so162b.me{left:0;border-left:6px solid var(--me,#4cc3ff);transform:translateX(-110%);clip-path:polygon(0 0,100% 0,calc(100% - 18px) 100%,0 100%)}',
+    '#ph162 .so162b.en{right:0;bottom:auto;top:20%;text-align:right;border-right:6px solid var(--en,#ff6b5e);transform:translateX(110%);background:linear-gradient(270deg,rgba(8,12,20,.92),rgba(8,12,20,.72));clip-path:polygon(18px 0,100% 0,100% 100%,0 100%)}',
+    '#ph162 .so162b.in{transform:translateX(0);opacity:1}',
+    '#ph162 .so162b.me small{color:var(--me,#4cc3ff)}#ph162 .so162b.en small{color:var(--en,#ff6b5e)}',
+    // 出撃
+    '#ph162 .so162go{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(46px,6vw,78px);font-weight:900;font-style:italic;letter-spacing:.3em;color:#fff;text-shadow:0 0 20px #39c8ff,0 0 5px #39c8ff;opacity:0}',
+    '#ph162 .so162go.show{animation:so162go .62s ease-out both}',
+    '@keyframes so162go{0%{opacity:0;transform:scale(1.5);letter-spacing:.6em}40%{opacity:1;transform:scale(1);letter-spacing:.3em}100%{opacity:1;transform:scale(1)}}',
+    '#setbody #set-sortie{display:flex;align-items:center;gap:10px}#setbody #set-sortie>label{flex:0 0 auto;margin:0;white-space:nowrap}#setbody #set-sortie>.seg{flex:1;min-width:0;margin:0}',
+    '#ph162 .so162bar{position:absolute;left:0;right:0;height:6%;background:#000;transition:transform .4s ease}',
+    '#ph162 .so162bar.t{top:0;transform:translateY(-100%)}#ph162 .so162bar.b{bottom:0;transform:translateY(100%)}#ph162 .so162bar.in{transform:none}'
+  ].join('');document.head.appendChild(cs);
+})();
+
+/* ---- 出撃の段（SO162） ---- */
+function so162Teams(rp){
+  var my=L('自分のチーム'),en='';
+  try{var cd=st.designs.filter(function(d){return d.id===st.cur&&designTeam(d);})[0];if(cd&&cd.name&&nMine>1)my=L('チーム「{n}」',{n:cd.name});}catch(e){}
+  if(rp.ch158){if(rp.ch158.rec&&rp.ch158.my)my=L('チーム「{n}」',{n:rp.ch158.my});en=L('挑戦状：チーム「{n}」',{n:rp.ch158.name});}
+  else if(rp.story){try{var tx=R.storyText().st[rp.story];en=L('ストーリー {id}「{n}」',{id:rp.story,n:tx.name});}catch(e){en=L('ストーリー');}}
+  else if(rp.duel)en=L('実戦');
+  else en=L('対戦相手');
+  return {my:my,en:en};}
+function so162Pos(i){var b=S.bots[i];return {x:b.x,z:b.y,f:b.face};}
+// 機体 i のまわりのカメラ：a＝正面からの角度（ラジアン）、d＝距離、h＝カメラの高さ、ly＝見る高さ
+function so162Cam(i,a,d,h,ly){var p=so162Pos(i),ang=p.f+a;return {px:p.x+Math.cos(ang)*d,py:h,pz:p.z+Math.sin(ang)*d,lx:p.x,ly:ly,lz:p.z};}
+function so162Set(c){G.cam.position.set(c.px,c.py,c.pz);G.cam.lookAt(c.lx,c.ly,c.lz);}
+function so162Mix(a,b,k){var o={};for(var n in a)o[n]=a[n]+(b[n]-a[n])*k;return o;}
+// いつもの開始のカメラ（camFrame が置いた位置と向き）
+function so162Base(){var p=G.cam.position,v=new THREE.Vector3();G.cam.getWorldDirection(v);var d=Math.max(50,Math.abs(p.y/(Math.abs(v.y)||.5)));return {px:p.x,py:p.y,pz:p.z,lx:p.x+v.x*d,ly:p.y+v.y*d,lz:p.z+v.z*d};}
+function so162Ease(x){x=Math.max(0,Math.min(1,x));return x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;}
+function so162Out(x){x=Math.max(0,Math.min(1,x));return 1-Math.pow(1-x,3);}
+PH162.makers.push({
+  want:function(rp){if(!SO162.on)return false;if(so162Auto()&&!SO162.force)return false;return so162Mode()!=='off';},
+  make:function(rp){
+    var key='';try{key=typeof foeKey77==='function'?foeKey77(rp):'';}catch(e){}
+    var full=so162Mode()==='full'&&!(key&&SO162.seen[key]);if(key)SO162.seen[key]=1;
+    var D=full?SO162.full:SO162.short,root=null,me=0,en=nMine<S.bots.length?nMine:0,shot=null,last=null,goT=full?1850:330,tm=so162Teams(rp);
+    try{if(typeof watch==='number'&&S.bots[watch]&&S.bots[watch].tm===0)me=watch;}catch(e){}
+    var s={kind:'sortie',full:full,D:D};
+    function band(cls,team,name){var b=el('div','so162b '+cls);b.appendChild(el('small',null,team));b.appendChild(el('b',null,name));root.appendChild(b);return b;}
+    var bm,be,gw,sh,bars;
+    s.start=function(next){s.next=next;var e=ph162El();if(!e){next();return;}e.innerHTML='';root=el('div','so162');e.appendChild(root);
+      bars=[el('div','so162bar t'),el('div','so162bar b')];bars.forEach(function(x){root.appendChild(x);});
+      bm=band('me',tm.my+(nMine>1?L('（{n}機）',{n:nMine}):''),botName(me));
+      var fn=foeTeam.map(function(x){return x.name;});be=band('en',tm.en+(fn.length>1?L('（{n}機）',{n:fn.length}):''),fn[0]||'');
+      gw=el('div','so162go',L('出撃'));root.appendChild(gw);
+      if(full){sh=el('div','so162sh');root.appendChild(sh);}
+      void root.offsetWidth;bars.forEach(function(x){x.classList.add('in');});
+      if(!full){bm.classList.add('in');be.classList.add('in');}
+      s.frame(0,0);};
+    s.frame=function(t){if(!G||!S)return;var base=so162Base(),c;
+      if(full){
+        if(sh){var su=Math.max(0,Math.min(1,(t-100)/520));sh.style.transform='translateY('+(-104*su*su).toFixed(1)+'%)';if(su>=1){sh.remove();sh=null;}}
+        if(t<1150){var k=so162Ease(t/1150);c=so162Cam(me,.62-.42*k,46+78*k,3+58*k,8+40*k);if(t>260&&!bm.classList.contains('in'))bm.classList.add('in');}
+        else if(t<goT){var k2=so162Out((t-1150)/(goT-1150));c=so162Cam(en,-.55+.25*k2,175-55*k2,62-16*k2,40);if(bm.classList.contains('in'))bm.classList.remove('in');if(!be.classList.contains('in'))be.classList.add('in');}
+        else{if(!s.c0)s.c0=last;c=so162Mix(s.c0||base,base,so162Ease((t-goT)/(D-goT)));if(!bm.classList.contains('in'))bm.classList.add('in');}
+      }else{
+        var lo=so162Cam(me,.35,150,14,30);c=so162Mix(lo,base,so162Ease(t/D));}
+      if(t>=goT&&!gw.classList.contains('show')){gw.classList.add('show');bars.forEach(function(x){x.classList.remove('in');});}
+      last=c;so162Set(c);
+      if(t>=D)s.next();};
+    s.skip=function(){s.next();};
+    s.stop=function(){var e=$('ph162');if(e&&root&&root.parentNode===e)e.removeChild(root);root=null;};
+    return s;}
+});
+
+/* ---- 設定（⚙）：出撃の演出 あり／短く／なし。「画面・カメラ」のカメラの寄りの下に置く ---- */
+(function(){if(typeof setBuild!=='function'||!SO162.on)return;var sb=setBuild;setBuild=function(){var r0=sb.apply(this,arguments);try{var bx=$('setbody');if(bx&&!$('set-sortie')){
+  var row=setRow(bx,'出撃の演出',[['full','あり'],['short','短く'],['off','なし']],so162Mode(),function(v){so162SetMode(v);});row.id='set-sortie';
+  var lb=row.querySelector('label');if(lb&&typeof sf153Tip==='function')lb.appendChild(sf153Tip(L('試合の前に、機体とチームの名前を見せる短い演出（約2秒）。画面を押すかキーで飛ばせます。短く＝約1秒。同じ相手と続けて戦うときは、ありでも短くなります')));
+  var at=$('set-calm');if(at&&at.parentNode)at.parentNode.insertBefore(row,at.nextSibling);
+  if(typeof sf153Fit==='function'&&typeof SF153!=='undefined'&&SF153.on)sf153Fit();}}catch(e){}return r0;};})();
+
+// 英語の訳（05_lang.js の LT.en に足す）
+(function(){if(typeof LT==='undefined'||!LT.en)return;var T={
+  '出撃':'SORTIE','自分のチーム':'My team','チーム「{n}」':'Team "{n}"','挑戦状：チーム「{n}」':'Challenge: Team "{n}"','ストーリー {id}「{n}」':'Story {id} "{n}"','ストーリー':'Story',
+  '実戦':'Real match','対戦相手':'Opponent','（{n}機）':' ({n} mechs)','出撃の演出':'Sortie intro','短く':'Short','あり':'On','なし':'Off',
+  '試合の前に、機体とチームの名前を見せる短い演出（約2秒）。画面を押すかキーで飛ばせます。短く＝約1秒。同じ相手と続けて戦うときは、ありでも短くなります':'A short intro before each match showing the mechs and team names (about 2 s). Tap or press a key to skip. Short = about 1 s. Rematches against the same opponent use the short version.'
+};for(var k in T)if(!(k in LT.en))LT.en[k]=T[k];})();
+
+/* ---- v0.162b（チケット「立会いAIの一言」）：ストーリーの面の挑戦の始めに、立会いAIが盤面を封印する。つまみ SE162・URL ?seal162=0 で止める ----
+ *  ・ストーリーの面（RP.story）を「ふつうに始めた」とき、READY の前（出撃の演出 7u_sortie162.js のあと）に、画面の上に短く
+ *    「立会いAI：盤面を封印します」と、盤面のチップが並んで錠がかかる小さな演出（約1.4秒）。押す・キーで飛ばせる
+ *  ・いちばん最初の1回だけ、そのあとにミュートの一言「この試合にしか使えない形です」（いつもの会話の見た目＝ talk。立ち絵・吹き出し）。
+ *    見たかどうかは st.story.seen.seal162（ストーリーの「見た場面」と同じ所。保存・同期も今までどおり）
+ *  ・演出だけで、戦闘の計算・種・結果は変えない。見直し・やり直し・場面から・直す前の試合・動画の書き出しには出ない（PH162 の決まり）
+ *  ・自動のテスト（?dbg・navigator.webdriver）では出さない。?seal162=1 で、そのときも出す
+ */
+var SE162={on:!/[?&]seal162=0/.test(location.search),force:/[?&]seal162=1/.test(location.search),D:1450};
+(function(){if(typeof PH162==='undefined')return;
+  var cs=document.createElement('style');cs.textContent=[
+    '#ph162 .se162{position:absolute;left:50%;top:15%;transform:translate(-50%,-8px);display:flex;align-items:center;gap:14px;padding:9px 18px 9px 14px;max-width:calc(100% - 24px);box-sizing:border-box;',
+    'background:rgba(8,14,22,.9);border:1px solid #4ab8d8;border-radius:10px;box-shadow:0 0 18px rgba(74,184,216,.35);opacity:0;transition:opacity .2s,transform .25s ease-out}',
+    '#ph162 .se162.in{opacity:1;transform:translate(-50%,0)}',
+    '#ph162 .se162 .set{font-size:clamp(15px,1.5vw,19px);font-weight:800;color:#e8f6fb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '#ph162 .se162 .set b{color:#0b0f16;background:#4ab8d8;border-radius:6px;padding:1px 8px;margin-right:8px;font-size:.85em}',
+    '#ph162 .se162 .sech{position:relative;display:grid;grid-template-columns:repeat(4,14px);grid-gap:3px;padding:4px;border-radius:6px;background:#141c28;flex:0 0 auto}',
+    '#ph162 .se162 .sech i{width:14px;height:14px;border-radius:3px;background:var(--c);box-shadow:0 0 6px var(--c);transition:filter .3s,box-shadow .3s}',
+    '#ph162 .se162.lock .sech i{filter:grayscale(.85) brightness(.75);box-shadow:none}',
+    '#ph162 .se162 .sech::before,#ph162 .se162 .sech::after{content:"";position:absolute;left:-3px;right:-3px;height:3px;background:#4ab8d8;transform:scaleX(0);transition:transform .25s ease-out}',
+    '#ph162 .se162 .sech::before{top:38%}#ph162 .se162 .sech::after{top:62%}',
+    '#ph162 .se162.lock .sech::before,#ph162 .se162.lock .sech::after{transform:scaleX(1)}',
+    '#ph162 .se162 .selk{position:absolute;left:50%;top:50%;font-size:22px;line-height:1;transform:translate(-50%,-160%) scale(1.6);opacity:0;transition:transform .22s cubic-bezier(.3,1.6,.6,1),opacity .15s;text-shadow:0 0 8px #4ab8d8}',
+    '#ph162 .se162.lock .selk{transform:translate(-50%,-50%) scale(1);opacity:1}',
+    '#ph162 .se162.lock{animation:se162f .5s ease-out}',
+    '@keyframes se162f{0%{box-shadow:0 0 0 rgba(74,184,216,0)}25%{box-shadow:0 0 36px rgba(140,225,255,.95)}100%{box-shadow:0 0 18px rgba(74,184,216,.35)}}'
+  ].join('');document.head.appendChild(cs);
+  var CC=['#5fd38d','#f2c230','#4cc3ff','#ff8a5c','#b58cff','#5fd38d','#4cc3ff','#f2c230'];
+  PH162.makers.push({
+    want:function(rp){if(!SE162.on||!rp||!rp.story)return false;if(typeof so162Auto==='function'&&so162Auto()&&!SE162.force)return false;return true;},
+    make:function(rp){var s={kind:'seal'},root=null,tm=[];
+      function clr(){tm.forEach(clearTimeout);tm=[];}
+      function first(){try{return !(st.story&&st.story.seen&&st.story.seen.seal162);}catch(e){return false;}}
+      function mute(){// いちばん最初の1回だけ：ミュートの一言（いつもの会話）。閉じたら READY へ
+        if(!first()||typeof talk!=='function'){s.next();return;}
+        try{st.story.seen.seal162=1;save();}catch(e){}
+        s.stop();talk([['mute',L('この試合にしか使えない形です')]],function(){s.next();});}
+      s.start=function(next){s.next=next;var e=ph162El();if(!e){next();return;}
+        root=el('div','se162');var ch=el('span','sech');CC.forEach(function(c){var i=el('i');i.style.setProperty('--c',c);ch.appendChild(i);});var lk=el('span','selk','🔒');ch.appendChild(lk);root.appendChild(ch);
+        var tx=el('span','set');tx.appendChild(el('b',null,L('立会いAI')));tx.appendChild(document.createTextNode(L('盤面を封印します')));root.appendChild(tx);
+        e.appendChild(root);void root.offsetWidth;root.classList.add('in');
+        tm.push(setTimeout(function(){if(root)root.classList.add('lock');},520));
+        s.done=false;};
+      s.frame=function(t){if(!s.done&&t>=SE162.D){s.done=true;mute();}};
+      s.skip=function(){if(s.done)return;s.done=true;mute();};
+      s.stop=function(){clr();if(root&&root.parentNode)root.parentNode.removeChild(root);root=null;};
+      return s;}
+  });
+})();
+// 英語の訳（05_lang.js の LT.en に足す）
+(function(){if(typeof LT==='undefined'||!LT.en)return;var T={
+  '立会いAI':'Witness AI','盤面を封印します':'Sealing the board','この試合にしか使えない形です':'This setup is locked in for this match only.'
+};for(var k in T)if(!(k in LT.en))LT.en[k]=T[k];})();
 })();
 </script>
 </body>
