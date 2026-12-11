@@ -1945,7 +1945,7 @@ body.pc:not(.pgall).pg-robo #motions{display:grid;grid-template-columns:repeat(6
 <div id="shell">
 <aside id="side" aria-label="メニュー" data-l-aria>
   <div class="brand"><button id="navtog" data-nav="toggle" title="メニューを開く・たたむ" data-l-title aria-label="メニューを開く・たたむ" data-l-aria aria-expanded="true"><i></i><i></i><i></i></button>
-    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.166（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
+    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.167（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
   <nav id="pages" aria-label="ページ" data-l-aria>
     <button data-nav="story" id="nav-story" class="stog" title="ストーリー中と自由に組むを切りかえる" data-l-title><i data-ni="story"></i><span>ストーリー</span></button>
     <button data-pg="story" id="nav-stlist" class="sub" title="ストーリーの面の一覧：面を選んで始める" data-l-title><i data-ni="list"></i><span data-l>面を選ぶ</span></button>
@@ -12845,6 +12845,63 @@ if (T149.on) (function () {
     t.startip = k + '：奥の砲台のキャノンは速い。「回避」の中の「弾の位置」の距離を ' + S21B157.evV + ' に広げて、早めに跳ぶと？';
   })();
 
+  // ---- v0.167（MP-281・設定の煮詰め 12/10 ②・ロボアニメのお約束 #15）：4-6 にガント親方のアンヴィルを味方NPCとして出す。つまみ GT167（環境変数 GT167＝0／?gant167=0 で前のまま）
+  //   ガント親方＝1-6 の相手アンヴィルの手順を書いた、鉱山連合のベテラン。4-6（記録装置を守れ）で、自分で書いたアンヴィルを「貸す」形で一緒に戦う
+  //   ・味方の4機目（自分の3機のあと。盤面は 1-6 の相手アンヴィルの手順＝STORY の 1-6 の foe の写し。プレイヤーは中を直せない）
+  //   ・強すぎないように：はじめの耐久を減らす（hp）・この機体の弾のダメージとダウン値を下げる（dmg）
+  //   ・勝ち負けと★は自分の3機で見る：自分の3機がみんなこわれたら負け（アンヴィルだけ残っても勝ちにしない）・★2「3機とも残す」にアンヴィルは入れない
+  //   しくみ：面の rule.npc＝[{ src: 盤面を借りる面, hp, dmg, nm }]。create が自分のチームの最後に足す（盤面は作るたびに面から写す＝読み取り専用）
+  //     rule.pos は 自分の3機・相手の3機・アンヴィル の7つ。作るとき（自分・アンヴィル・相手の順）だけ並べかえ、作ったあとでアンヴィルを最後（7機目）に移す
+  //   数字（tools/test_story.js・種を固定。種は ★の差が出る所を 1〜400×7919 から選び直した＝1433339。前の 744386 ではアンヴィルがいると「直す前」でも星3つになった）：
+  //     アンヴィル：はじめの耐久 20％・弾のダメージ／ダウン値 ×0.3・立ち位置 右の後ろ（540, 560）。★はそのまま（★1 勝つ・★2 3機とも残す・★3 耐久50％以上）
+  //     固定種 1433339 の1戦（★／黄の耐久）：直す前 ★1（0）・4-5 の答え ★1（48）・4-5 の★3 の形 ★1（37）・答え（役目分け）★1★2（42）・詰めた（＋2機以下→前へ）★1★2★3（63）・自分の3機とも空 負け
+  //     乱数40戦（種 i×7919）の勝ち：直す前 21・答え 25・詰めた 26・空の盤面 10・自分の3機とも空 0（アンヴィルなし：直す前 11・答え 18・詰めた 18・空 11）。アンヴィル任せでは勝てない
+  var GT167 = { on: 1, id: '4-6', src: '1-6', hp: 20, dmg: 0.3, pos: { x: 540, y: 560, jit: 0 }, seed: 1433339, nm: 'ガント親方のアンヴィル' };
+  (function () { try { var e = typeof process !== 'undefined' && process.env ? process.env : {}, q = typeof location !== 'undefined' ? location.search || '' : '';
+      if (e.GT167 === '0' || /[?&]gant167=0/.test(q)) GT167.on = 0;
+      if (e.GT167 && e.GT167 !== '0' && e.GT167 !== '1') { var j = JSON.parse(e.GT167); for (var k in j) GT167[k] = j[k]; } } catch (x) { } })(); // 測るとき：GT167='{"hp":40,"dmg":0.5}'
+  V142W.GT167 = GT167;
+  if (GT167.on && V142W.V144S && V142W.V144S.on) (function () {
+    var cl = function (o) { return JSON.parse(JSON.stringify(o)); };
+    var st = storyStage(GT167.id); if (!st || !st.three || !st.rule) return;
+    var r = cl(st.rule), p = r.pos || [];
+    r.npc = [{ src: GT167.src, hp: GT167.hp, dmg: GT167.dmg, nm: GT167.nm }];
+    r.pos = p.slice(0, 6).concat([cl(GT167.pos)]); // 面の rule.pos は 自分3・相手3・アンヴィル（画面の配置の図は自分の数のあとを相手として描く）
+    st.rule = r; st.npc167 = 1;
+    if (GT167.seed && st.seedOne) { st.seeds = []; for (var i = 0; i < 10; i++) st.seeds.push(GT167.seed); } // 種を選び直す（下の数字）
+    function npcProg(n) { var s = storyStage(n.src); if (!s || !s.foe) throw new Error('GT167：アンヴィルの盤面がありません ' + n.src); var q = cl(s.foe); q.npc = 1; return q; }
+    var create0 = create; create = function (a, b, seed, field, rule) {
+      if (!rule || !rule.npc) return create0.apply(this, arguments);
+      var A = team(a).slice(), n0 = A.length, nb = team(b).length, nn = rule.npc.length; rule.npc.forEach(function (n) { A.push(npcProg(n)); });
+      // 作るときは 自分・アンヴィル・相手 の順なので、立ち位置もその順の写しで渡す（作ったあと s.rule は面の rule に戻す）
+      var r1 = {}, k; for (k in rule) r1[k] = rule[k]; if (rule.pos) { var P = rule.pos; r1.pos = P.slice(0, n0).concat(P.slice(n0 + nb, n0 + nb + nn), P.slice(n0, n0 + nb)); }
+      var s = create0(A, b, seed, field, r1); s.rule = rule;
+      var N = rule.npc.map(function (n, k) { var bt = s.bots[n0 + k]; bt.npc = 1; bt.nm = n.nm; if (n.hp != null) bt.hp = Math.min(bt.hp, n.hp); bt.ndmg = n.dmg != null ? n.dmg : 1; return bt; });
+      // 並びは 自分の3機・相手の3機・アンヴィル にする（画面は「自分の機体の数（nMine）のあとが相手」と数えるので、相手の番号をずらさない）。立ち位置・乱数は作ったときの番号で決まったまま
+      s.bots = s.bots.filter(function (x) { return !x.npc; }).concat(N); s.bots.forEach(function (x, k) { x.i = k; });
+      return s; };
+    var step0 = step; step = function (s) {
+      var r0 = step0.apply(this, arguments); if (!s.rule || !s.rule.npc) return r0;
+      // アンヴィルの弾は弱め（出た瞬に1回だけ倍率をかける）
+      s.shots.forEach(function (q) { var o = s.bots[q.o]; if (o && o.npc && !q.n167) { q.n167 = 1; q.dmg *= o.ndmg; if (q.dv) q.dv *= o.ndmg; } });
+      // 自分の3機がみんなこわれたら負け（アンヴィルだけでは守れない）
+      var mine = s.bots.filter(function (x) { return x.tm === 0 && !x.npc; });
+      if (mine.length && mine.every(function (x) { return x.dead; })) { s.over = true; s.winner = 1; s.timeup = false; }
+      return r0; };
+    var res0 = storyResult; storyResult = function (s, prog) {
+      var r = res0.apply(this, arguments); if (s && s.rule && s.rule.npc) r.ally = s.bots.every(function (x) { return x.tm !== 0 || x.npc || !x.dead; }); return r; };
+    // 会話：4-6 の始めにガント親方（話す人 gant を足す）
+    SPEAKERS.gant = { ja: 'ガント親方', c: '#8f6cc8' };
+    var T = STORY_TEXT.ja.st, t = T[GT167.id]; if (t) { t = cl(t);
+      t.brief = [['boss', '記録装置を取り返しに来たぞ。守りきれ'],
+        ['gant', 'ガントだ。境界線のアンヴィル、あの手順を書いたのはおれよ。……おまえらに負けた手順が、白紙なんぞに読まれてたまるか'],
+        ['gant', '1機貸してやる。盤面はおれが書いたまま、いじらせんぞ。手順は研いだぶんだけ強い。後ろから撃つ。前は、おまえらで守れ'],
+        ['kit', 'あの紫、境界線の……！ 味方だと、こんなに心強いんだ', 'shy']];
+      t.fnote = (t.fnote || '') + '。味方に、ガント親方のアンヴィル（紫・後ろから撃つ。盤面は直せない）';
+      t.goal = '60秒守りきる（自分の3機のだれかが残れば勝ち。アンヴィルだけ残っても負け）';
+      T[GT167.id] = t; if (STORY_TEXT.en && STORY_TEXT.en.st && STORY_TEXT.en.st !== T && STORY_TEXT.en.st[GT167.id]) STORY_TEXT.en.st[GT167.id] = t; }
+  })();
+
   // v0.143（sue 2026-12-04 10:21「先に 弾/特殊 を選択してから 数か％」・10:40）：「残りの数をくらべる」に、くらべ方「％」（満タンに対する割合）を足す。つまみ PCT143（on＝0 で前と同じ）
   //   ％のときは、くらべ方 op を 'gep'（％以上）・'lep'（％以下）にする。数字 n は 0〜100（％）
   //     弾（am）：武器ごとに「いまの弾の数 ÷ その武器の満タン」。武器を決めていない（c.w なし）ときは、数と同じ考え方＝以上は「どれかが」、以下は「どれも」
@@ -21876,6 +21933,7 @@ function rescueSkip(id){var sy=st.story,i=storyIdx(id),s=R.storyStage(id),nx=R.S
  *   いちばん上の版が、画面の上の版の表示（page.html の「試作 vX」）と同じになるようにする（build.js が確かめる）
  * 見た版は端末に保存（localStorage の robo_seen_ver）。自動のテスト（Playwright など navigator.webdriver のとき）は自動で出さない（ほかの画面の確かめのじゃまをしないため） */
 var CHANGES=[
+{v:'v0.167',d:'2026-12-11',l:['4-6 の最終決戦で、鉱山連合のガント親方がアンヴィルを貸してくれます（味方として一緒に戦う。中は直せません）','英語表示で日本語のまま出ていた画面の言葉（挑戦状・順位表・決め手・設定・メモなど）を英語にしました']},
 {v:'v0.166',d:'2026-12-11',l:['設定の窓が英語表示でスクロールしていたのを直しました（「その他」を横に並べ、入りきらないときは行を詰めます）']},
 {v:'v0.165',d:'2026-12-11',l:['3章の会話：開会式のクレイン、アズールの班長ロウエナ、「チームの手順」の説明を足しました。3-1 の相手（紫の砲撃機）と合っていなかった会話・めあてを直しました','プルーナー（緑）の背中にもエンブレムが付くようにしました','構えている間に銃が上下にずれていたのを直しました']},
 {v:'v0.164',d:'2026-12-11',l:['立会いAIの「盤面を封印します」は出さないようにしました（あとで演出に使うかも）','出撃の演出（シャッター）は、ストーリーの各章の最後の面だけにしました']},
@@ -34243,6 +34301,266 @@ function in164Final(){try{var cur=st&&st.story&&st.story.cur;if(!cur)return fals
     if(src.indexOf("kind:'sortie'")<0)return;
     var w0=m.want;m.in164=1;m.want=function(rp){if(!w0.call(this,rp))return false;if(typeof SO162==='object'&&SO162.force)return true;return !!(rp&&rp.story)&&in164Final();};
   });}
+})();
+
+/* ---- v0.167 作業（team/v167b）英語表示で日本語のまま出ていた画面の部品の訳：つまみ EN167・URL ?en167=0 で off ----
+ * 拾い方：tools/en_scan167.py（?lang=en で各画面を開き、見えている日本語を集める）。ストーリーの会話文・面と章の名前・陣営と人の名前は別の作業なので訳さない。
+ * ①訳語の表（LT.en）に足す：L('…') を通っているのに表になかった文（挑戦状・おすすめチーム・決め手・10秒動画・順位表・1章のあとの挑戦状・設定・パレットなど）。
+ *   すでに表にある文は上書きしない（前の訳が勝つ）。
+ * ②L() を通っていない文（メモボタン・戦闘の札・左のメニューの一部など）は、英語のときだけ画面の文字を表で置きかえる（en167Dom）。
+ *   ・文字の節（text）が表の文と「まるごと同じ」なら置きかえる。title・placeholder も同じ。入力欄（input・textarea）の中身は触らない。
+ *   ・{n} の入る文は、この表（T）にあるものだけ形で探す（入る値も表にあれば訳す。例「／ 射撃」→「/ Shoot」）。
+ *   ・日本語に戻すと、置きかえた文を元に戻す。日本語表示のときは何もしない（日本語の画面は変わらない）。
+ * 元のファイルは変えない。
+ */
+var EN167={on:!/[?&]en167=0(&|$)/.test(typeof location!=='undefined'?location.search||'':'')};
+(function(){
+  if(!EN167.on||typeof LT==='undefined')return;
+  var T={
+    /* ---- 挑戦状・おすすめチーム（7p_challenge158.js・7s_share161.js） ---- */
+    'コピーしました。LINE や X などに貼って送ってね':'Copied. Paste it into LINE, X, etc. to send it',
+    'コピーできませんでした。上の文を選んでコピーしてください':'Couldn\'t copy. Select the text above and copy it',
+    '✉ {w}からの挑戦状':'✉ Challenge from {w}','相手チームの3機':'The opponent\'s 3 mechs','（作：{u}）':' (by {u})','（作:{u}）':' (by {u})',
+    '🔒 中のプログラムは見られません':'🔒 Program is hidden','📖 中のプログラムも見られます':'📖 Program is visible',
+    'どのチームで受ける？':'Which team will you use?','★はおすすめチーム。選ぶだけで戦えます':'★ = recommended team. Just pick one and fight',
+    '★はおすすめチーム（選ぶだけで戦えます）':'★ = recommended team (just pick one and fight)','⚔ 受けて立つ':'⚔ Accept',
+    '✉ 挑戦状を受ける':{t:'✉ Accept a Challenge',s:'✉ Accept'},
+    '友だちからもらった挑戦状の文（コード MPT1:… が入った文）をそのまま貼ってね。チームカードの画像でも受けられます。':'Paste the challenge text your friend sent you (the text with the MPT1:… code) as-is. A team card image works too.',
+    'ここに貼る（Ctrl+V）':'Paste here (Ctrl+V)','読む':'Read','✉ 自分の挑戦状を作る':'✉ Make my own challenge',
+    '挑戦状を読めませんでした。MPT1: で始まるコードが全部入っているか見てね':'Couldn\'t read the challenge. Check that the whole code starting with MPT1: is there',
+    'コード（MPT1: で始まる文字）が見つかりません':'No code (text starting with MPT1:) found','読んでいます…':'Reading…',
+    'この画像から挑戦状を読めませんでした':'Couldn\'t read a challenge from this image','✉ 挑戦状を作る':{t:'✉ Make a Challenge',s:'✉ Make'},
+    'このチーム（{t}）に挑戦してもらう文を作ります。受け取った人は、すぐこのチームと戦えます。':'Make a message that challenges people to beat this team ({t}). Whoever gets it can fight this team right away.',
+    'チーム':'Team','チーム名':'Team name','作った人':'Made by','中のプログラムも見せる（ふだんは見せない＝戦えるだけ）':'Also show the program (normally hidden: fight only)',
+    '📋 文をコピー':'📋 Copy text','📋 コードだけ':'📋 Code only','📤 共有':'📤 Share','🖼 カード画像も作る':'🖼 Also make a card image',
+    'メタルプロトコルで挑戦状！':'A METAL PROTOCOL challenge!','チーム「{n}」{u}に勝てる？':'Can you beat team "{n}"{u}?',
+    'ゲームの「✉ 挑戦状を受ける」にこの文を貼ってね':'Paste this text into "✉ Accept a Challenge" in the game',
+    'このブラウザでは挑戦状を作れませんでした':'Couldn\'t make a challenge in this browser','共有できませんでした（コピーして送ってね）':'Couldn\'t share (copy it and send it instead)',
+    '🏆 挑戦状に勝った！':'🏆 Challenge won!','挑戦状に負けた…':'Challenge lost…','挑戦状は引き分け':'Challenge drawn',
+    '相手：チーム「{n}」{u}　決着 {t}秒　自分：{m}':'Opponent: team "{n}"{u}　Ended at {t}s　You: {m}',
+    '（場面からやり直した試合）':'(match replayed from a moment)',
+    'メタルプロトコルの挑戦状、チーム「{n}」に {t}秒で勝った！':'Beat team "{n}" in {t}s in a METAL PROTOCOL challenge!',
+    'メタルプロトコルの挑戦状、チーム「{n}」に挑んで負けた…（{t}秒）次こそ！':'Took on team "{n}" in a METAL PROTOCOL challenge and lost… ({t}s) Next time!',
+    'メタルプロトコルの挑戦状、チーム「{n}」と引き分け（{t}秒）':'Drew with team "{n}" in a METAL PROTOCOL challenge ({t}s)',
+    '（挑戦状のコードは返信で）':'(challenge code in the replies)','𝕏 に投稿':'Post on 𝕏','▶ もう1回':'▶ Again',
+    '✉ 自分のチームで挑戦状を返す':'✉ Send back a challenge with my team','✎ このチームを自分のチームにして直す':'✎ Make this my team and edit it',
+    '挑戦状「{n}」':'Challenge "{n}"','✉ 挑戦状':'✉ Challenge',
+    '友だちからもらった挑戦状（文・コード・カードの画像）を貼ると、すぐ対戦できます':'Paste a challenge from a friend (text, code or card image) to fight right away',
+    '✉ 挑戦状を受ける（コード・画像を貼る）':{t:'✉ Accept a Challenge (paste code / image)',s:'✉ Accept (paste)'},
+    '右の「自分のチーム」に挑戦してもらう文を作って、友だちに送ります':'Make a message challenging friends to beat "My team" on the right, and send it',
+    '★ おすすめチーム（選ぶだけで戦える）':'★ Recommended teams (just pick and fight)',
+    'チップを組まなくても、挑戦状はこの3つから選んで受けられます。「中を開いて直す」で自分のチームにコピーして、自分で直せます':'You can accept challenges with one of these 3 without building any chips. "Open & edit" copies one to your team so you can tweak it',
+    '✎ 中を開いて直す':{t:'✎ Open & edit',s:'✎ Edit'},'この3機を機体の一覧に足して、自分のチームにします':'Adds these 3 mechs to your mech list and makes them your team',
+    '友だちの挑戦状（コード・画像）を貼って、すぐ対戦':'Paste a friend\'s challenge (code / image) and fight right away','▶ 挑戦状の相手と戦う':'▶ Fight the challenger',
+    '撃ち合い隊':'Gunline Squad','突撃隊':'Assault Squad','鉄壁隊':'Iron Wall Squad',
+    '黄2機が前で撃ち合い、紫が後ろから撃つ。まずはこれ':'2 Yellows trade fire up front, Purple shoots from behind. Start here',
+    '白2機がダッシュで飛びこんで殴る。黄が後ろから援護':'2 Whites dash in and strike. Yellow covers from behind',
+    '紫がバリアとガードで受け止め、黄2機はステップでよけて粘る':'Purple soaks hits with barrier and guard; 2 Yellows step-dodge and hang on',
+    'ガンナー':'Gunner','ラッシュ':'Rush',
+    'この画面では「共有」が使えないので、文をコピーしました。LINE や X に貼って送ってね':'"Share" isn\'t available here, so the text was copied. Paste it into LINE or X to send it',
+    'この画面では「共有」もコピーも使えません。上の文を選んで（Ctrl+A）、コピー（Ctrl+C）して送ってね':'Neither "Share" nor copy works here. Select the text above (Ctrl+A), copy it (Ctrl+C) and send it',
+    '共有しました':'Shared',
+    /* ---- 決め手・負けた理由（7q_verdict158.js） ---- */
+    '3機のターゲットがばらけて、どの敵も倒しきれなかったのかも':'Your 3 mechs may have split their targets and failed to finish anyone off',
+    'パレットの「ターゲットを決める」を START のすぐ下に置き、決め方を「耐久がいちばん少ない敵」に（3機とも）':'Place "Pick target" from the palette right below START and set it to "Enemy with the lowest HP" (all 3 mechs)',
+    '「ターゲットを決める」':'"Pick target"','「ターゲットを決める」の決め方を「{a}」→「{b}」に変えてみよう（3機とも）':'Try changing "Pick target" from "{a}" to "{b}" (all 3 mechs)',
+    '開いて「ターゲットを決める」':'Open "Pick target"','この「ターゲットを決める」':'This "Pick target"',
+    '{w}が壁ぎわに長くいて（約{n}秒）、動けなくなっていたのかも':'{w} stayed against a wall for a long time (about {n}s) and may have been stuck',
+    'パレットの「障害物の位置」（壁・画面の端も見ます）を置いて、はい の先に「向きを変える」をつなごう':'Place "Obstacle position" (it also sees walls and the field edge) and connect "Turn" to its Yes',
+    '「障害物の位置」':'"Obstacle position"','「{c}」の はい の先に「向きを変える」があるか見てみよう（壁から離れる向きへ）':'Check that "{c}" has "Turn" after its Yes (to face away from the wall)',
+    '開いて「{c}」':'Open "{c}"','この「{c}」':'This "{c}"',
+    '弾をよけきれていないのかも（いちばん削られたのが射撃）':'You may not be dodging shots (shooting did the most damage)',
+    'パレットの「弾の位置」を START のすぐ下に置いて、はい の先に「ジャンプ」をつなごう（弾が来たら跳ぶ）':'Place "Shot position" right below START and connect "Jump" to its Yes (jump when shots come)',
+    '「弾の位置」':'"Shot position"','「弾の位置」の距離を {a} → {b} くらいに広げると、早めに跳べるかも':'Widening "Shot position" range from {a} to about {b} may let you jump earlier',
+    '「弾の位置」を盤面のいちばん上（START）に近づけると、先によけられるかも':'Moving "Shot position" up toward START may let you dodge first',
+    '開いて「弾の位置」':'Open "Shot position"','この「弾の位置」':'This "Shot position"',
+    '近づきすぎて、格闘で殴られたのかも（いちばん削られたのが格闘）':'You may have gotten too close and been hit by melee (melee did the most damage)',
+    '「敵の位置」（近い）の はい の先に「ガード」を置くと、殴られても半分ですむかも':'Putting "Guard" after the Yes of "Enemy position" (near) may halve melee damage',
+    '「ガード」':'"Guard"','「ターゲットの状態」を「格闘中」にして、はい の先に「ジャンプ」（後ろ）で離れてみよう':'Set "Target status" to "Melee" and connect "Jump" (back) to its Yes to get away',
+    '「ターゲットの状態」':'"Target status"','攻撃があまり当たっていないのかも（遠くから撃って外れている）':'Your attacks may be missing (shooting from too far away)',
+    'パレットの「敵の位置」を置いて、はい（近い）の先に「射撃」をつなぎ、近づいてから撃とう':'Place "Enemy position" and connect "Shoot" to its Yes (near) so you get closer before shooting',
+    '「敵の位置」':'"Enemy position"','撃つ前の「敵の位置」の距離を {a} → {b} くらいに縮めて、近づいてから撃つと当たりやすいかも':'Shrinking "Enemy position" before shooting from {a} to about {b} so you shoot from closer may land more hits',
+    '開いて「敵の位置」':'Open "Enemy position"','この「敵の位置」':'This "Enemy position"',
+    '当たってはいるけれど、相手をあまり削れていないのかも':'You\'re hitting, but maybe not doing much damage',
+    '「射撃」の撃つ数を {a}発 → 3発 に増やすと、1回でたくさん削れるかも':'Raising "Shoot" from {a} to 3 rounds may deal more damage per burst',
+    '開いて「射撃」':'Open "Shoot"','この「射撃」':'This "Shoot"',
+    '「ターゲットを決める」を「耐久がいちばん少ない敵」にして、弱った相手から倒そう':'Set "Pick target" to "Enemy with the lowest HP" and take out weakened enemies first',
+    '大きな負け方はありませんでした。相手の動きで勝ち負けが分かれたのかも':'No major weak spot. The opponent\'s moves may have decided it',
+    '盤面はそのままで、もう1戦してみよう':'Keep the board as is and try another match','ここ（★見本）':'Here (★ Sample)','この「接近」を開く':'Open this "Approach"',
+    '※ いまの機体は、ストーリーで組んだ盤面（「回避」「攻撃」「接近」）とは別のものです':'* This mech is separate from the board you built in Story ("Evade", "Attack", "Approach")',
+    '決め手':'Finisher','（最後の一撃）':'(final blow)','（いちばん削った流れ）':'(most damage)',
+    '勝ちを決めた攻撃を出した機体と、そのとき動いていた手順（プロトコル）→ チップ':'The mech that landed the winning attack, and the routine (protocol) → chip running at that moment',
+    '負けた理由':'Why you lost','直し方':'How to fix','直す所を見る ▶':{t:'Show what to fix ▶',s:'Show fix ▶'},
+    /* ---- 勝利の10秒動画（7r_clip158.js） ---- */
+    'この端末では3D表示が使えないので、動画を作れません':'3D isn\'t available on this device, so a video can\'t be made',
+    'このブラウザでは動画を作れません（「🎬 この試合を動画・GIF に」の GIF をお試しください）':'This browser can\'t make videos (try the GIF in "🎬 Video / GIF of this match")',
+    '書き出しの準備ができませんでした':'Couldn\'t prepare the export','動画を録れませんでした':'Couldn\'t record the video','このブラウザでは動画を録れませんでした':'This browser couldn\'t record the video',
+    '決め手は「{c}」':'Finisher: "{c}"','メタルプロトコルで勝った！':'Won in METAL PROTOCOL!','保存しています…':'Saving…',
+    '保存しました（{n}）。X の投稿画面で、このファイルを付けてください':'Saved ({n}). Attach this file in the X post screen',
+    '。「⬇ 保存」を押すか、動画を右クリック（スマホは長押し）して保存できます':'. Press "⬇ Save", or right-click the video (long-press on phones) to save it',
+    '🎬 10秒動画を仕上げています…':'🎬 Finishing the 10s video…',
+    '🎬 10秒動画を作っています… {p}%（決着の前後を再生しながら録っています）':'🎬 Making the 10s video… {p}% (recording while replaying the finish)',
+    '🎬 勝利の10秒動画':{t:'🎬 10s Victory Clip',s:'🎬 Victory Clip'},
+    '決着の前後 約10秒（決着の瞬間はスロー・題名ロゴ入り・1280×720）の動画を作って保存します。X に貼れます':'Makes and saves a ~10s video around the finish (slow-mo finishing blow, title logo, 1280×720). Ready to post on X',
+    /* ---- 請負の順位表（7t0_rank163.js）。陣営の名前は訳さない（設定事典に英語名がない） ---- */
+    '{n}位':'#{n}','初登録':'New','登録なし':'Unranked','🔒 製品版で':'🔒 Full game','⚔ 対戦':'⚔ Fight',
+    'この陣営と対戦（実戦へ）：{n}':'Fight this faction (to matches): {n}','製品版で遊べます':'Playable in the full game',
+    '請負の順位表':'Contractor Rankings','{c} のあと・これまでに出会った陣営':'After {c} · factions met so far',
+    '{a} → {b}（{d}つ上がった）':'{a} → {b} (up {d})','初登録で {b}':'Debuts at {b}','この章の仕事を数えています…':'Tallying this chapter\'s jobs…',
+    '⚔：その陣営の見本チームと 3対3（お試し戦）。どこかを押すと閉じます':'⚔: 3 vs 3 against that faction\'s sample team (trial). Tap anywhere to close',
+    '⚔：その陣営の見本チームと 3対3（実戦）。どこかを押すと閉じます':'⚔: 3 vs 3 against that faction\'s sample team (match). Tap anywhere to close',
+    '次へ ▶':'Next ▶',
+    '紫の砲撃機アンヴィルの持ち主':'Owner of Anvil, the purple artillery mech','練習相手をよこす近所の同業':'A rival shop nearby that sends sparring partners',
+    '赤のダート乗り。杯で組んだ相棒':'Pilot of a red Dart. Your partner in the Cup','灰色の名無し。選手名の届けなし':'A nameless gray. No pilot name registered',
+    '塗装も番号もない。登録なし':'No paint, no number. Unregistered',
+    /* ---- 1章のあとの挑戦状（7t_firstch162.js）。キット・ヒヨコは名前なので残す ---- */
+    'レオ':'Leo','キットの練習機':'キット\'s Practice Mech','アンヴィル写し':'Anvil 2','1章の盤面（{n}）':'Chapter 1 board ({n})','1章で組んだ手順のまま戦う':'Fight with the routine you built in Chapter 1',
+    '1機目の{b}で戦う':'Fight with the 1st mech, {b}','挑戦状が届いた':'A challenge arrived','✉ 挑戦状が届いた':'✉ A challenge arrived','差出人：{n}':'From: {n}',
+    '{t}（1対1）と戦います。ストーリーの★や進みには関係ありません':'Fight {t} (1 vs 1). It doesn\'t affect Story ★ or progress',
+    'このチームを友だちに送ると、友だちと対戦できるよ':'Send this team to friends and you can battle them','ストーリーの続きへ ▶':'Continue Story ▶',
+    '✉ 届いた挑戦状（{n}）':'✉ Challenge received ({n})','{t}・1対1　✓ 戦った（何度でも受けられます）':'{t} · 1 vs 1　✓ Fought (accept any time)',
+    '{t}・1対1　いつでも受けられます':'{t} · 1 vs 1　Accept any time',
+    'アンヴィルの手順、写しておいた。倉庫の練習機に入れたよ':'I copied Anvil\'s routine. Loaded it into the practice mech in the garage',
+    'ヒヨコで、もう1回勝てる？ 1対1、1回だけ':'Think you can win with ヒヨコ again? 1 vs 1, just once',
+    '壊しても、直すのはあたし。気にしないで':'If it breaks, I\'m the one fixing it. Don\'t worry',
+    /* ---- メモボタン（7o_memo158.js。L() を通らないので画面の文字を置きかえる） ---- */
+    'メモ':'Memo','メモ（Notion の検討事項に【メモ】で入ります。版・画面・面・時刻は自動）':'Memo (goes into Notion\'s review list as [Memo]; version, screen, stage and time are added automatically)',
+    '送る':'Send','送っています…':'Sending…','送りました':'Sent','メモ：気づいたことを一言、Notion の検討事項に送る':'Memo: send a quick note to the Notion review list',
+    '一言（例：この面の説明が長い）':'A quick note (e.g. this stage\'s text is too long)',
+    /* ---- 設定の窓（70_ambient_x99.js・テスト用オプション・キー） ---- */
+    '環境音':'Ambience','入':'On','切':'Off','戦闘場のうなり・風、会話の雨の音':'Arena hum and wind, rain during dialogue','名前の札':'Name tags',
+    '選んだ（マウスを置いた）チップの矢印を回す。範囲を選んでいれば範囲ごと回す':'Rotate the arrow of the selected (hovered) chip. With a range selected, rotates the whole range',
+    'くわしく → ヘルプ':'More → Help',
+    '動かすとすぐ画面に出ます（端末に保存）。戦闘の計算は変わりません。気に入った値は「値をコピー」で送ってください':'Changes show right away (saved on this device). Battle math is unchanged. Send values you like with "Copy values"',
+    '初期値':'Default','名前の字':'Name text','判断の記号':'Decision icons','HPバーの太さ':'HP bar thickness','ダメージ数字':'Damage numbers','案内の帯の文字':'Guide banner text',
+    'パレットのチップ':'Palette chips','会話の立ち絵':'Dialogue portraits','会話の文字':'Dialogue text','カメラの距離':'Camera distance','📋 値をコピー':'📋 Copy values','全部 初期値に戻す':'Reset all to default',
+    /* ---- パレット・チップ配置 ---- */
+    '向き直って撃つ':'Turn & shoot','弾が来たら跳ぶ':'Jump at incoming shots','遠ければ前へ':'Advance if far','ターゲットを捉える':'Lock on target','敵を正面の間合いに':'Keep enemy in front, in range',
+    'ターゲットを捉えるプロトコル':'Lock-on Protocol','攻撃（上級）':'Attack (Adv.)','回避（上級）':'Evade (Adv.)','接近（上級）':'Approach (Adv.)',
+    '攻撃プロトコル（上級）':'Attack Protocol (Adv.)','回避プロトコル（上級）':'Evade Protocol (Adv.)','接近プロトコル（上級）':'Approach Protocol (Adv.)',
+    'プロトコル（攻撃・回避・接近）の中身を見る・置く':'See / place the insides of protocols (Attack, Evade, Approach)','自分のプロトコル（置き場）':'My protocols (storage)',
+    'すぐ使える見本（おすすめ）':'Ready-to-use samples (recommended)','上級を出す':{t:'Show advanced',s:'Adv.'},'★見本':'★Sample','盤面のきまり':'Board rules','🕘 履歴':'🕘 History',
+    'チップにマウスを乗せると、ここに説明が出ます。':'Hover over a chip to see its description here.',
+    '右でチップを選ぶと、ここに説明とよくいっしょに使うチップが出ます。向き（歩く・ジャンプなど）は、置いたあと右の欄で選びます':'Pick a chip on the right to see its description and chips often used with it here. Set directions (walk, jump, etc.) in the right panel after placing',
+    'START → 矢印の向きへ。':'START → follow the arrows.','＝はい':'= Yes','＝いいえ ▲白＝次へ':'= No ▲White = Next','＝はい、':'= Yes, ','＝いいえ、▲白＝次へ。':'= No, ▲White = Next.',
+    'STARTから矢印の向きに進みます。':'Flow goes from START along the arrows.','▲緑':'▲Green','▲赤':'▲Red',
+    '考えるチップ：{n}枚':'Thinking chips: {n}','▶ 前回の相手で試す':{t:'▶ Try vs last opponent',s:'▶ Try last foe'},'前回の相手：':'Last opponent: ',
+    '試作 {v}':'Prototype {v}',
+    /* ---- タイトル・全画面の案内 ---- */
+    'メタルプロトコル':'METAL PROTOCOL','テスト用':'Test','画面いっぱいで遊ぶと見やすくなります':'Full screen makes it easier to see','Esc キーで元に戻ります':'Press Esc to go back',
+    '⛶ 全画面で遊ぶ（おすすめ）':'⛶ Play full screen (recommended)','このまま':'Stay like this',
+    '次からは出しません（右上の ⛶ でいつでも全画面にできます）':'Won\'t show again (use ⛶ at top right for full screen any time)',
+    /* ---- 相手の名前（色＋動き方。45_stages.js の見本の相手） ---- */
+    '黄・的（撃つだけ）':'Yellow · Target (shoot only)','白・キャノン':'White · Cannon','白・突進格闘':'White · Charging Melee','紫・据え撃ち':'Purple · Fixed Gunner',
+    '黄・よけ撃ち':'Yellow · Dodge & Shoot','黄・エース':'Yellow · Ace','黄・突進撃ち':'Yellow · Charge & Shoot','黄・飛びかかり':'Yellow · Pouncer',
+    /* ---- 戦闘の画面・結果の窓（L() を通らない札） ---- */
+    'こわれた':'Destroyed','構えている':'Aiming','待機':'Idle','歩き':'Walking','前進':'Forward','後退':'Back','左跳':'Jump L','右跳':'Jump R',
+    '／ {a}':'/ {a}','{n}：こわれています':'{n}: destroyed','ターゲット：なし':'Target: none','ターゲット：{n}番機（{b}）':'Target: #{n} ({b})',
+    'ターゲット：{n}番機（{b}）（自動＝いちばん近い）':'Target: #{n} ({b}) (auto = nearest)','距離 {d}':'Dist {d}','角度 右{a}°':'Angle R{a}°','角度 左{a}°':'Angle L{a}°',
+    '動作のログ':'Action log','プログラムの動き':'Program flow','▾ 小さく':'▾ Minimize','結果':'Result','再戦':'Rematch','リプレイ':'Replay','共有':'Share','つぎは':'Next time',
+    '⏮ 今の試合を見直す':'⏮ Rewatch this match','⏪ 負けた場面へ巻き戻す':'⏪ Rewind to where you lost','✎ その場面のチップを直す':'✎ Fix the chip at that moment',
+    '🎬 この試合を動画・GIF に':'🎬 Video / GIF of this match','💬 意見を送る':'💬 Send feedback','⏮ 最初':'⏮ Start','◀ 1フレーム':'◀ 1 frame','1フレーム ▶':'1 frame ▶',
+    '速さ':'Speed','おまかせ':'Auto','自動':'Auto','判断':'Decisions','🎬 動画':'🎬 Video','↻ 再試合':'↻ Rematch','▶ もう1戦':'▶ One more','← 組み直す':'← Rebuild',
+    '✎ 直して再戦':'✎ Fix & rematch','✎ 直してもう1回（同じ挑戦状）':'✎ Fix & retry (same challenge)',
+    '戦績に入れました（武装・外観のページで見られます）':'Added to your record (see it on the Loadout & Look page)',
+    '💥 大きく削られた場面へ（{t}秒・−{d}）':'💥 To the big hit ({t}s, −{d})',
+    '残り {h}・倒した {k}・与えた {o}・受けた {i}':'{h} left · KOs {k} · dealt {o} · taken {i}','こわれた・倒した {k}・与えた {o}・受けた {i}':'Destroyed · KOs {k} · dealt {o} · taken {i}',
+    '前回の結果':'Last result','まだ戦っていません。「戦闘開始」で始まります。':'No matches yet. Press "Start Battle" to begin.','試合の種':'Match seed','▶ この種で戦う':'▶ Fight with this seed','種の数字':'Seed number',
+    '射撃（マシンガン）':'Shoot (machine gun)','射撃（キャノン）':'Shoot (cannon)','射撃（ミサイル）':'Shoot (missile)',
+    '射撃の硬直':'Shot recovery','格闘の硬直':'Melee recovery','ステップ中':'Stepping','左向':'Turn L','右向':'Turn R','まとめて勝率':'Batch win rate',
+    '受けたダメージ：{a}／いちばん効いた攻撃：{b} {n}回（{d}）':'Damage taken: {a} / Most effective attack: {b} ×{n} ({d})',
+    '与えたダメージ：{a}／いちばん効いた攻撃：{b} {n}回（{d}）':'Damage dealt: {a} / Most effective attack: {b} ×{n} ({d})',
+    'うちの会社。社長とキットとあなた':'Our company: the boss, キット, and you',
+    /* ---- よく出る title（マウスを乗せたときの説明。短いものだけ） ---- */
+    '押すと更新履歴':'Click for the change log','元に戻す（Ctrl+Z）':'Undo (Ctrl+Z)','やり直す（Ctrl+Y）':'Redo (Ctrl+Y)','範囲を選ぶ（盤面を引っぱっても選べます）':'Select a range (or drag on the board)',
+    '選んだ範囲を囲む（名前と色を付けるだけ）':'Frame the selected range (just adds a name and color)','まとめる：選んだ範囲をプロトコル（1マス）にする（Ctrl+G）':'Bundle: turn the selected range into a protocol (1 cell) (Ctrl+G)',
+    'コピー（Ctrl+C）':'Copy (Ctrl+C)','切り取り（Ctrl+X）':'Cut (Ctrl+X)','貼りつけ（Ctrl+V）':'Paste (Ctrl+V)','削除（Delete）':'Delete (Delete)','選んだマスを START にする':'Make the selected cell START',
+    'START からの流れを光で見る':'Light up the flow from START','すぐ使える見本を開く（いまの機体の見本を選びます）':'Open ready-to-use samples (for the current mech)',
+    '盤面を小さく（ホイールでも）':'Zoom out (or mouse wheel)','盤面をちょうどの大きさに戻す':'Fit the board','盤面を大きく（ホイール・ピンチでも）':'Zoom in (or wheel / pinch)',
+    'START から矢印の向きに進みます。▲緑＝はい、▲赤＝いいえ、▲白＝次へ':'Flow goes from START along the arrows. ▲Green = Yes, ▲Red = No, ▲White = Next',
+    '盤面のきまり（START・行動の強さ・停止／通過・格闘・3対3）':'Board rules (START, action priority, stop / pass, melee, 3 vs 3)',
+    '{p}（盤面へドラッグしても置けます）':'{p} (you can also drag it onto the board)','攻撃プロトコル':'Attack Protocol','回避プロトコル':'Evade Protocol','接近プロトコル':'Approach Protocol',
+    '音量（全体・BGM・効果音）・ミュート':'Volume (master, BGM, SFX) / mute','設定（言語・音量・画質・カメラなど）':'Settings (language, volume, graphics, camera, etc.)','閉じる（Esc）':'Close (Esc)',
+    '初期値（{n}）に戻します':'Reset to default ({n})','いまの相手（左の「相手を選ぶ」で変えられます）':'Current opponent (change it with "Choose opponent" on the left)',
+    'この試合の種（数字）をコピーします':'Copy this match\'s seed (number)','入れた種で、いまの機体・相手・フィールドの試合を始めます':'Start a match with this seed, current mech, opponent and field',
+    '盤面はそのままで、同じ相手ともう1戦':'Same board, one more match against the same opponent','編集に戻る（Esc）':'Back to editing (Esc)','次に進む・もう一度':'Next / again',
+    '見返す・直す場面をさがす':'Review / find what to fix','外へ出す・送る':'Export / send','いまの試合を最初から見直す（巻き戻し・スローも使えます）':'Rewatch this match from the start (rewind and slow-mo available)',
+    '負けた場面の少し前まで巻き戻して止め、そのとき通ったチップを見る':'Rewind to just before you lost, pause, and see which chips ran',
+    '負けた場面で、行動を出していたチップへとぶ（チップ配置のページ）':'Jump to the chip that was acting when you lost (Chip Board page)',
+    'よかったこと・困ったこと・不具合を書いて送る':'Send what you liked, what was hard, or bugs','動けるロボ全体を映す':'Show all active mechs','見どころを自動で選んで映す':'Auto-pick the highlights',
+    '選んだ機体を追う（下の札か、上のゲージを押して選ぶ）':'Follow the selected mech (pick it from the tags below or gauges above)','カメラの設定（ゆれ・寄り）':'Camera settings (shake, zoom)',
+    '速さ {x}（この端末に覚えます。戦闘中は ＋／－ のキーでも変えられます）':'Speed {x} (saved on this device; + / − keys also work in battle)',
+    'いまのチームを画像のカード（QR・コードつき）にして保存・共有する':'Save / share your team as an image card (with QR and code)',
+    'この試合（または好きな場面）を、動画か GIF で書き出す。保存して X に投稿できます':'Export this match (or any part) as a video or GIF. Save it and post on X',
+    'いまの試合の「ここからここまで」を、動画か GIF で書き出す（保存・X に投稿）':'Export a section of this match as a video or GIF (save / post on X)',
+    'おすすめ：チップ配置に戻って直し、右上の「前回の相手で試す」ですぐ戦う':'Tip: go back to the Chip Board, fix it, then fight right away with "Try vs last opponent" at top right',
+    'この試合をやめて、同じ盤面・同じ相手で最初から戦い直します（直す画面には戻りません）':'Quit this match and restart with the same board and opponent (doesn\'t go back to editing)',
+    'いまの盤面で、{x} と戦う（Ctrl+Enter）':'Fight {x} with the current board (Ctrl+Enter)',
+    '設計図の履歴：試合を始めたときの形を自動で残しています。戦績を見て、前の形に戻せます':'Blueprint history: saved automatically when a match starts. Check records and restore an earlier version',
+    'いま編集している機体（押すと、機体の一覧が開いて、直す機体を選べます。もう一度押すと閉じます）':'The mech you\'re editing (click to open the mech list and pick one; click again to close)'
+  };
+  /* 画面の文字の置きかえだけで使う形（表には足さない）：相手の名前の前に付く札 */
+  var D={'{a}: 🟡{n}':'{a}: 🟡{n}','{a}: 🟣{n}':'{a}: 🟣{n}','{a}: ⚪{n}':'{a}: ⚪{n}','Last opponent: {x}':'Last opponent: {x}','Opponent: {x}':'Opponent: {x}','{a}：{b}':'{a}: {b}','★ {n}':'★ {n}','{k} {v}':'{k} {v}','{a}・{b}':'{a} · {b}'};
+  LT.en=LT.en||{};var added=0;
+  for(var k in T)if(!Object.prototype.hasOwnProperty.call(LT.en,k)){LT.en[k]=T[k];added++;}
+  if(typeof LTS!=='undefined')LTS=null;
+  EN167.added=added;EN167.T=T;
+  /* ---- ② L() を通らない文：画面の文字を表で置きかえる（英語のときだけ） ---- */
+  var J=/[぀-ヺー-ヿ㐀-鿿]/,orig=[],TP=null,busy=false;
+  function tv(v){return v&&typeof v==='object'?v.t:v;}
+  function tpl(){if(TP)return TP;TP=[];[T,D].forEach(function(src){for(var k in src){if(k.indexOf('{')<0)continue;var names=[],re='^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{(\w+)\}/g,function(m,a){names.push(a);return '(.+?)';})+'$';
+      try{TP.push({re:new RegExp(re),names:names,v:tv(src[k])});}catch(e){}}});return TP;}
+  function one(s){var f=langFind('en',s);if(f!=null)return tv(f);return null;}
+  function tr(s){var t=s.trim();if(!t||!J.test(t))return null;var v=one(t);
+    if(v==null){var P=tpl();for(var i=0;i<P.length;i++){var m=P[i].re.exec(t);if(!m)continue;var o={},ng=false;P[i].names.forEach(function(n,j){var x=m[j+1],y=one(x);if(y==null&&J.test(x))y=tr(x);if(y==null&&J.test(x))ng=true;o[n]=y!=null?y:x;});
+        if(ng)continue;/* 入る値に訳せない日本語が残るときは、その形では置きかえない */
+        v=P[i].v.replace(/\{(\w+)\}/g,function(q,n){return Object.prototype.hasOwnProperty.call(o,n)?o[n]:q;});break;}}
+    if(v==null||v===t)return null;var a=s.match(/^\s*/)[0],b=s.match(/\s*$/)[0];return a+v+b;}
+  function skip(e){for(var a=e;a;a=a.parentElement){var g=a.tagName;if(g==='SCRIPT'||g==='STYLE'||g==='TEXTAREA'||g==='INPUT'||a.isContentEditable)return true;if(a===document.body)break;}return false;}
+  function doText(n){var p=n.parentElement;if(!p||skip(p))return;var v=tr(n.nodeValue||'');if(v==null)return;orig.push([n,n.nodeValue,null]);n.nodeValue=v;}
+  function doAttr(e){['title','placeholder','aria-label'].forEach(function(at){var s=e.getAttribute&&e.getAttribute(at);if(!s||!J.test(s))return;var v=tr(s);if(v==null)return;orig.push([e,s,at]);e.setAttribute(at,v);});}
+  function walk(root){if(!root)return;if(root.nodeType===3){doText(root);return;}if(root.nodeType!==1)return;if(/^(SCRIPT|STYLE|TEXTAREA)$/.test(root.tagName))return;doAttr(root);
+    var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT,null),n;while(n=w.nextNode()){if(n.nodeType===3)doText(n);else doAttr(n);}}
+  function prune(){if(orig.length>4000)orig=orig.filter(function(x){return x[0].isConnected;});}
+  function run(recs){if(LANG==='ja'||busy)return;busy=true;try{
+      if(!recs)walk(document.body);else recs.forEach(function(r){if(r.type==='characterData')doText(r.target);else if(r.type==='attributes')doAttr(r.target);else for(var i=0;i<r.addedNodes.length;i++)walk(r.addedNodes[i]);});
+      prune();}catch(e){}finally{busy=false;}}
+  function restore(){for(var i=orig.length-1;i>=0;i--){var x=orig[i];try{if(x[2])x[0].setAttribute(x[2],x[1]);else x[0].nodeValue=x[1];}catch(e){}}orig=[];}
+  EN167.run=run;EN167.tr=tr;
+  var obs=null;
+  function watch(){if(obs||!window.MutationObserver||!document.body)return;obs=new MutationObserver(function(r){run(r);});
+    obs.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['title','placeholder','aria-label']});}
+  if(typeof langSet==='function'){var ls0=langSet;langSet=function(l){var was=LANG;if(l==='ja'&&was!=='ja')restore();ls0(l);if(LANG!=='ja'){run();watch();}};}
+  function start(){if(LANG!=='ja'){run();watch();}}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else setTimeout(start,0);
+})();
+
+// v0.167（MP-281・src/engine/8zo_gant167.js・つまみ GT167／?gant167=0）：4-6 の味方NPC「ガント親方のアンヴィル」の画面
+//   ・戦闘：アンヴィルは自分のチーム（tm 0）の7機目＝味方の色（青い札・◯）で出る。札・一覧の名前は「ガント親方のアンヴィル」（番号なし）
+//   ・対戦のページの機体の枠の下に「味方：ガント親方のアンヴィル（盤面は直せません）」の1行
+//   ・会話：話す人 gant の仮の立ち絵（右側・SVG。本物の絵ができたら PT_IMG.gant に入れる）
+(function(){
+  var G=R.V142W&&R.V142W.GT167;if(!G||!G.on)return;
+  function nmOf(b){return L(b.nm||'ガント親方のアンヴィル');}
+  function npcStage(){var s=typeof storyStageNow==='function'?storyStageNow():null;return s&&s.npc167?s:null;}
+  // 名前：rpNames は自分の機体（RP.segs[0].mine）の分だけ。アンヴィル（S.bots の npc）の番号にも名前を入れる
+  if(typeof rpNames==='function'){var rn0=rpNames;rpNames=function(rp){var r=rn0.apply(this,arguments);try{if(typeof S!=='undefined'&&S&&S.bots&&(!rp||rp===RP))S.bots.forEach(function(b,i){if(b.npc)r[i]=nmOf(b);});}catch(e){}return r;};}
+  if(typeof botName==='function'){var bn0=botName;botName=function(i){try{var b=S&&S.bots[i];if(b&&b.npc)return nmOf(b);}catch(e){}return bn0.apply(this,arguments);};}
+  // 対戦のページ：3機の枠の下に味方NPC の1行（3-5 のレオのダート .duoally と同じ形）
+  if(typeof storySlots==='function'){var ss0=storySlots;storySlots=function(bx){var r=ss0.apply(this,arguments);try{var s=npcStage();if(s&&bx){var a=el('div','duoally gt167');var d=el('i','nbd');d.style.background='#8f6cc8';a.appendChild(d);
+    a.appendChild(el('span',null,L('味方：ガント親方のアンヴィル（紫の砲撃機・後ろから撃つ）')));a.appendChild(el('small',null,L('盤面はガント親方が書いたまま。直せません')));a.title=L('4-6 だけの味方。自分の3機がみんなこわれたら負け（アンヴィルだけ残っても勝ちにならない）');bx.appendChild(a);}}catch(e){}return r;};}
+  (function(){var c=document.createElement('style');c.id='gt167css';c.textContent='.duoally.gt167{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12.5px;margin:6px 0 2px;padding:5px 8px;border:1px dashed rgba(143,108,200,.6);border-radius:8px;opacity:.95}.duoally.gt167 small{opacity:.75;font-size:11.5px}';document.head.appendChild(c);})();
+  // 立ち絵（仮）：がっしりした年配の職人。ヘルメットとひげ。右側
+  if(typeof PORTRAITS!=='undefined'&&!PORTRAITS.gant)PORTRAITS.gant={side:'R',img:(typeof PT_IMG!=='undefined'&&PT_IMG.gant)||null,svg:function(){return ''+
+    '<path d="M22 240C26 190 58 168 100 168C142 168 174 190 178 240Z" fill="#4b3f5e"/><path d="M78 170L100 206L122 170" fill="#c9b99a"/><path d="M60 196H140V206H60Z" fill="#2c2536" opacity=".6"/>'+
+    '<rect x="88" y="150" width="24" height="24" fill="#c98f6a"/>'+
+    '<ellipse cx="100" cy="112" rx="44" ry="48" fill="#d29c78"/>'+
+    '<path d="M54 92C54 56 78 40 100 40C122 40 146 56 146 92Z" fill="#e0b13c"/><rect x="48" y="86" width="104" height="12" rx="4" fill="#b88a22"/><rect x="94" y="46" width="12" height="40" rx="3" fill="#f0c95a"/>'+
+    '<path d="M76 108L92 106M108 106L124 108" stroke="#3a2a22" stroke-width="4" stroke-linecap="round"/>'+
+    '<g class="eye"><circle cx="85" cy="117" r="3.4" fill="#2b1e18"/><circle cx="115" cy="117" r="3.4" fill="#2b1e18"/></g>'+
+    '<path d="M60 124C62 164 82 176 100 176C118 176 138 164 140 124C130 140 118 134 100 134C82 134 70 140 60 124Z" fill="#cfcac2"/>'+
+    '<path class="m0" d="M90 146H110" stroke="#6b4a3a" stroke-width="3" stroke-linecap="round"/><path class="m1" d="M90 145C94 152 106 152 110 145Z" fill="#6b3a30"/>'+
+    '<path d="M100 122L97 132H103" stroke="#a8724e" stroke-width="2.4" fill="none" stroke-linecap="round"/>';}};
 })();
 
 /* ---- v0.166 設定の小窓に行を足しても収まるように（つまみ FX166・URL ?fix166=0 で前と同じ） ----
