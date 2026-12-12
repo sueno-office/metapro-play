@@ -1945,7 +1945,7 @@ body.pc:not(.pgall).pg-robo #motions{display:grid;grid-template-columns:repeat(6
 <div id="shell">
 <aside id="side" aria-label="メニュー" data-l-aria>
   <div class="brand"><button id="navtog" data-nav="toggle" title="メニューを開く・たたむ" data-l-title aria-label="メニューを開く・たたむ" data-l-aria aria-expanded="true"><i></i><i></i><i></i></button>
-    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.174（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
+    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.175（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
   <nav id="pages" aria-label="ページ" data-l-aria>
     <button data-nav="story" id="nav-story" class="stog" title="ストーリー中と自由に組むを切りかえる" data-l-title><i data-ni="story"></i><span>ストーリー</span></button>
     <button data-pg="story" id="nav-stlist" class="sub" title="ストーリーの面の一覧：面を選んで始める" data-l-title><i data-ni="list"></i><span data-l>面を選ぶ</span></button>
@@ -21972,6 +21972,7 @@ function rescueSkip(id){var sy=st.story,i=storyIdx(id),s=R.storyStage(id),nx=R.S
  *   いちばん上の版が、画面の上の版の表示（page.html の「試作 vX」）と同じになるようにする（build.js が確かめる）
  * 見た版は端末に保存（localStorage の robo_seen_ver）。自動のテスト（Playwright など navigator.webdriver のとき）は自動で出さない（ほかの画面の確かめのじゃまをしないため） */
 var CHANGES=[
+{v:'v0.175',d:'2026-12-12',l:['返された挑戦状の直し方に、置けないチップが出ないように。自分の盤面で負けたら「この相手と試していちばん勝てた1か所」を出す','ジャンプが2枚あるときは「2枚とも」か「点線の1枚」かを示すように','チップを選んだままパレットを押すと「置きかえますか？」と聞くように','実戦3・4 で直しを全部入れても負けたら「もう一手」を出すように','実戦カードの一言を短く。時間切れの判定のわけを1行で']},
 {v:'v0.174',d:'2026-12-12',l:['実戦ごとに盤面を分けた（どの実戦も 1-6 の盤面から始まり、直した盤面はその実戦だけに残る）','実戦3・4 を作り直し。自分の盤面に1〜2手の直しで勝てる形に（見本は奥の手）','自分で直して勝つと「自分の直しで勝った！」と直した所を出すように','キットの挑戦状の直し方を段で（撃つ数→ジャンプ→弾の位置）。挑戦状は自分の盤面で作るのが基本に','負けたあとは「直す所を見る」を大きく、同じ働きのボタンをまとめた。2-2 のダブルクリックを開きやすく']},
 {v:'v0.173',d:'2026-12-12',l:['実戦1〜4 がだんだん難しくなる並びに（★1・★2・★2・★3）。1-6 の盤面のままでは勝てない強さに','実戦2 の直し方を、見本の丸ごと入れかえではなく自分の盤面に1〜2手の直しに','実戦1 に「運のある面」の一言','2-1 のターゲットの決め方をボタン3つに。戦闘中は狙っている敵に「▼ ターゲット」の札','自分の機体に「◯ 自分」の札。別のチップを選ぶと右の欄が上に戻るように']},
 {v:'v0.172',d:'2026-12-12',l:['挑戦状に負けたとき、直し方を「つぎの一手」として1つずつ出すように（済んだ直しには ✓）','「直す所を見る」で、直すチップを点線で囲み、押すボタンに指を出すように','自分で直して勝つと「自分の直しで挑戦状に勝った！」と出るように','実戦の結果の直し方を、直す画面と同じ内容に。見本・ヒントどおりで実戦1〜4 とも半分以上勝てるように','見本で機体が変わると名前も合わせるように。挑戦状タブの「受ける」ボタンの位置をそろえた']},
@@ -36560,6 +36561,375 @@ if(typeof DF173==='undefined'||!DF173.on)DU174.on=false;
   var cs=document.createElement('style');cs.id='du174css';cs.textContent='.duelb .du174own{display:block;margin-top:3px;font-size:11px;line-height:1.4;color:#9fb0c8}#tw128hint small.du174same{margin-top:3px;color:#c9d3e3}'+
     '#res .du174win{display:block;margin:0 0 8px;padding:7px 10px;border:1px solid #3a4a62;border-left:3px solid #9fb0c8;border-radius:8px;background:#121a26;font-size:13px;line-height:1.5;color:#c9d3e3}'+
     '#res .du174win.own{border-color:#2f6b45;border-left-color:#5fd38a;background:#11201a;color:#9be3b4}#res .du174win .du174t{display:block;font-size:16px!important;line-height:1.35!important;margin:0 0 2px!important;letter-spacing:0!important;text-shadow:none!important}';
+  document.head.appendChild(cs);
+  try{if($('duel'))renderDuel();if(typeof renderEdit==='function')renderEdit();}catch(e){}
+})();
+
+/* ---- v0.175 作業（team/v175a）ブラインド7回目 v0.174（楽しさ 4/5）の直し。つまみ HW175（URL ?hw175=0 で off＝v0.174 と同じ） ----
+ *  元のファイルは変えず、外から包む（7zzzzz_du174.js より後に読ませるため 7zzzzzy_）。確かめ：node tools/ui_hw175.js
+ *  1 返された挑戦状の直し方に、パレットに無いチップ（「障害物の位置」）が出る（m06〜m08）
+ *    原因：7z5b_ch170.js（CA170）は「直しに行く先の面のパレット」にあるチップだけで直し方を出すが、行き先の面を CH158.my.sid で見ていた。
+ *      7p の受ける窓のボタン（start）は CH158.my を {id,name,team} だけで作り直すので sid が消え、行き先が「自由に組む」（全部のチップがある）と見なされていた。
+ *      「直す所を見る」で入るのは 7z5 のとおり いちばん進んだ面（1-6 なら「障害物の位置」は 2-4 から＝無い）。
+ *    直し a：挑戦状の試合を始めるとき、ストーリーの盤面（cf169s）なら sid を入れ直す（7z5 の storyLatest と同じ選び方）。
+ *    直し b：それでも直し方の文の中に、行き先のパレットに無く盤面にも無いチップがあれば、「（「X」は 2-4 から使えます）」と添える（ふつうは出ない）
+ *    直し c：自分の盤面（ストーリーの盤面・保存したチーム）で人の挑戦状に負けたら、直し方を「この相手と試して、いちばん勝てた1か所」にする。
+ *      候補は盤面にあるチップの数字・向き（弾の位置の距離・敵の位置の距離と角度・ジャンプ／歩く／向きを変えるの向き・射撃の撃つ数）と、プロトコルを1つ外す。
+ *      どれも盤面にあるチップを変えるだけ＝いまのパレットで必ずできる。数字は教えるだけで、入れるのは本人。
+ *      試合の始めから裏で少しずつ試す（1候補 HW175.K 戦・種 ((1000+s)×2654435761) mod 1e9）。結果までに終わらなければ「調べています」→ 終わったら文を入れかえる。
+ *      前より HW175.gain 以上（％）よくならなければ、今までの直し方（パレットにあるものだけ）のまま。
+ *      ストーリーの盤面は1-6 の答えのままだと、おすすめ3チームを友だちが1段直した返信には 12〜43％。1段・2段の直しで tools/ui_hw175.js の M（200戦）
+ *  2 実戦1「ジャンプの向きを後ろに」：回避の中にジャンプが2枚あると、どちらか分からない（r09〜r12）
+ *    測った（実戦1・100戦・接近 450）：左／右の2枚 1％・上だけ後ろ 39％・下だけ後ろ 40％・2枚とも後ろ 89％（1枚の盤面で後ろ 90％）→ 2枚とも直す
+ *    直し：同じ種類のチップ（回避の中のジャンプ）が2枚以上あるときは、文を「「ジャンプ」2枚とも」に、✓ も2枚とも直したときだけ。盤面の小窓では直す2枚に点線。
+ *      挑戦状の段（FW172 の後ろに・KT174 の左に）も同じ（DR171.evdJump を「まだ直していない1枚」から返すように。どの向きが目標かは呼ぶ所で決める）
+ *      実戦2（左に）は測ると上の1枚だけでよい（2枚とも左はかえって下がる）→ 「（1行3列の1枚。2枚のうち点線のもの）」と場所を書き、その1枚に点線
+ *  3 パレットの置きかえ（m11・m15a）：チップを選んだままパレットを押すと、そのまま置きかわったり（m15a：置くチップが残って2枚目も置けた）、
+ *    置いたばかりのチップは置きかわらなかったり（m11）して、思っていない結果に。
+ *    直し：盤面でチップを選んでいるときにパレットのチップを押したら、小さな確かめ「「X」を「Y」に置きかえますか？」（置きかえる・Enter／空きマスに置く）。
+ *      置きかえたら置くチップは持たない（2枚目が勝手に置かれない）。ストーリーの案内が出ている面（案内つきの手順）は今までどおり（案内の手順を変えない）
+ * ---- */
+var HW175={on:!/[?&]hw175=0(&|$)/.test(typeof location!=='undefined'?location.search||'':''),K:24,gain:10,n:{sid:0,solve:0,sims:0,fix:0,note:0,ask:0,rep:0,multi:0},jt:null,want:null,cache:{},job:null};
+(function(){if(!HW175.on||typeof R==='undefined')return;
+  var EN={'（「{c}」は {s} から使えます）':' ("{c}" is available from {s})',
+    '直し方を、この相手と試して選んでいます…':'Testing fixes against this opponent…',
+    '上から{k}つ目の「{g}」を開いて、中の{c}の{f}を いま {a} → {b} に。':'Open "{g}" ({k} from the top) and change {f} of {c} inside: now {a} → {b}. ',
+    '盤面の{c}の{f}を いま {a} → {b} に。':'Change {f} of {c} on the board: now {a} → {b}. ',
+    '上から{k}つ目の「{g}」を選んで、Delete で外そう。':'Select "{g}" ({k} from the top) and remove it with Delete. ',
+    'この相手と試すと、10戦に {a}戦 → {b}戦 くらい勝てます':'Against this opponent: about {a} → {b} wins in 10',
+    'この相手には、「{g}」の動きが合っていないのかも':'"{g}" may not suit this opponent','この相手には、{c}の{f}が合っていないのかも':'The {f} of {c} may not suit this opponent',
+    '距離':'distance','角度（扇形の幅）':'angle (fan width)','向き':'direction','撃つ数':'shots',
+    '「{n}」2枚とも':'both "{n}" chips','（{p}の）':' (at {p})',
+    '「回避」の中の「ジャンプ」2枚とも、向きを「後ろ」に':'Set both jumps in "Dodge" to "Back"',
+    '「回避」の中の「ジャンプ」2枚とも、向きを「左」に':'Set both jumps in "Dodge" to "Left"',
+    '「回避」の中の「ジャンプ」2枚とも、向きを いま「{a}」→「後ろ」に（2枚あるので両方。点線の2枚）':'Set both jumps in "Dodge" from "{a}" to "Back" (there are 2; the dotted ones)',
+    '「回避」の中の「ジャンプ」2枚とも、向きを いま「{a}」→「左」に（2枚あるので両方。点線の2枚）':'Set both jumps in "Dodge" from "{a}" to "Left" (there are 2; the dotted ones)',
+    '（{c}の1枚。2枚のうち点線のもの）':' (the one at {c}; the dotted one of the 2)',
+    '「{a}」を「{b}」に置きかえますか？':'Replace "{a}" with "{b}"?','置きかえる':'Replace','置きかえずに、空きマスに置く':'Don\'t replace; place in an empty cell',
+    '置くチップ：{n}（空きマスを押すと置けます）':'Chip to place: {n} (press an empty cell)'};
+  try{if(typeof LT!=='undefined'&&LT.en)for(var k in EN)if(!Object.prototype.hasOwnProperty.call(LT.en,k))LT.en[k]=EN[k];if(typeof LTS!=='undefined')LTS=null;}catch(e){}
+  var css=[];
+  function hasCH(){return typeof CH158!=='undefined'&&CH158.on;}
+  function fc(){return !!(hasCH()&&CH158.cur&&CH158.cur.fc162);}
+  function isRec(id){return !!(id&&typeof ch158Rec==='function'&&ch158Rec(id));}
+  function battle(){return typeof inBattle!=='undefined'&&inBattle;}
+  function aName(a){var x=R.ACT&&R.ACT[a];return x?L(x.name):a;}
+  function famOfA(a){var x=R.ACT&&R.ACT[a];return x?x.cat:'';}
+
+  /* ======== 1a 挑戦状の試合：ストーリーの盤面なら行き先の面（sid）を入れ直す ======== */
+  function latestSid(){var sy=st.story;if(!sy||!sy.boards)return null;var best=null;
+    R.STORY.stages.forEach(function(s){if(!sy.boards[s.id])return;if(sy.cur&&sy.cur!==s.id&&!(sy.done&&sy.done[s.id]))return;if(!sy.cur&&!(sy.done&&sy.done[s.id]))return;best=s.id;});
+    if(sy.cur&&sy.boards[sy.cur])best=sy.cur;return best;}
+  HW175.latestSid=latestSid;
+  var sb0=startBattle;startBattle=function(rp){try{if(rp&&rp.ch158&&hasCH()&&CH158.my&&CH158.my.id==='cf169s'&&!CH158.my.sid){var s=latestSid();if(s){CH158.my.sid=s;HW175.n.sid++;}}}catch(e){}
+    try{if(rp&&rp.ch158)solveStart();}catch(e){}return sb0.apply(this,arguments);};
+  // 直しに行く先（7z5b の destSid と同じ）
+  function destSid(){var my=hasCH()&&CH158.my;if(!my)return null;if(my.id==='fc162b')return '1-6';if(my.id==='cf169s')return my.sid||latestSid();return null;}
+  HW175.destSid=destSid;
+  function palHas(key,sid){if(typeof CA170!=='undefined'&&CA170.palHas)return CA170.palHas(key,sid);return true;}
+
+  /* ======== 盤面のチップ（自分のプロトコルの中も） ======== */
+  function chips(p){var out=[];(p&&p.cells||[]).forEach(function(c,o){if(!c)return;if(c.k==='g'){if(R.isMy(c)&&c.b&&c.b.cells)c.b.cells.forEach(function(x,i){if(x)out.push({o:o,i:i,ch:x,g:c});});out.push({o:o,i:-1,ch:c,g:null,grp:1});return;}out.push({o:o,i:-1,ch:c,g:null});});return out;}
+  function gRank(p,o){var k=0;(p.cells||[]).forEach(function(c,j){if(c&&c.k==='g'&&j<=o)k++;});return k||1;}
+  function at(p,o,i){var c=p.cells[o];return i>=0?(c&&c.b&&c.b.cells?c.b.cells[i]:null):c;}
+  function cName(ch){if(!ch)return '';if(ch.k==='a')return aName(ch.a);if(ch.k==='c'){var t=ch.c&&ch.c.t;return L((typeof PNAME!=='undefined'&&PNAME['c:'+(R.tstOf&&R.tstOf(t)?'tst':R.sstOf&&R.sstOf(t)?'am':t)])||R.condShort(ch.c));}if(ch.k==='g')return R.isMy(ch)?R.myName(ch.nm):'';return '';}
+  // 同じプロトコルの中の、同じ種類のチップ（ジャンプ・歩く・向きを変える は種類で、判断チップは条件で）
+  function kin(ch){if(!ch)return '';if(ch.k==='a'){var c=famOfA(ch.a);return c==='jump'||c==='move'||c==='turn'?'a:'+c:'a:'+ch.a;}if(ch.k==='c')return 'c:'+(ch.c&&ch.c.t);return '';}
+  function same(p,o,i){var g=p.cells[o];if(i<0||!g||!g.b)return [];var k=kin(g.b.cells[i]),r=[];g.b.cells.forEach(function(x,j){if(x&&kin(x)===k)r.push(j);});return r;}
+
+  /* ======== 2 同じ種類が2枚：回避のジャンプ ======== */
+  function jumps(p){var r=null;(p&&p.cells||[]).forEach(function(c,o){if(r||!c||c.k!=='g'||!(c.f==='evd'||c.nm==='回避'))return;var l=[];(c.b&&c.b.cells||[]).forEach(function(x,j){if(x&&x.k==='a'&&famOfA(x.a)==='jump')l.push({o:o,i:j,ch:x,g:c});});r=l;});return r||[];}
+  HW175.jumps=jumps;
+  // DR171.evdJump（FW172・DF173 が使う）：目標の向き（HW175.jt）があれば、まだその向きでない1枚を返す（全部その向きなら1枚目）
+  if(typeof DR171!=='undefined'&&typeof DR171.evdJump==='function'){var ej0=DR171.evdJump;DR171.evdJump=function(p){var r=ej0.apply(this,arguments);var t=HW175.jt;if(!t||!r)return r;
+    var l=jumps(p);if(l.length<2)return r;var x=l.filter(function(j){return j.ch.a!==t;})[0];return x||r;};}
+  function withJt(t,fn,self,args){var o=HW175.jt;HW175.jt=t;try{return fn.apply(self,args);}finally{HW175.jt=o;}}
+  function jtOf(id){return id==='D1'?'jb':null;}
+  /* 実戦2（D3・左に）は「2枚とも」ではない：測った（実戦2・100戦・回避は弾だけ）上＝50％の はい の先 が左・下が右 67％／上が右・下が左 0％／2枚とも左 54％。
+     → 1枚目（いま DF173 が見ている、上の1枚）だけを、マスの場所と点線で示す */
+  function oneLab(p){var l=jumps(p);return l.length>=2&&typeof cellName==='function'?L('（{c}の1枚。2枚のうち点線のもの）',{c:cellName(l[0].i)}):'';}
+  function twoLab(t){return t==='jb'?'「回避」の中の「ジャンプ」2枚とも、向きを「後ろ」に':'「回避」の中の「ジャンプ」2枚とも、向きを「左」に';}
+  function allT(p,t){var l=jumps(p);return l.length>0&&l.every(function(j){return j.ch.a===t;});}
+  function jShort(a){return aName(a).replace(/にジャンプ$|でジャンプ$/,'');}
+  function nowNames(p,t){var u=[];jumps(p).forEach(function(j){var n=jShort(j.ch.a);if(j.ch.a!==t&&u.indexOf(n)<0)u.push(n);});return u.join('・');}
+  // 一言ガイドの表（✓ の行）：ジャンプの行は「2枚とも」で、2枚とも直したら ✓
+  if(typeof tw130State==='function'){var ts0=tw130State;tw130State=function(id,ms,live){var t=jtOf(id);var S=t?withJt(t,ts0,this,arguments):ts0.apply(this,arguments);
+    try{var p3=(ms||[])[0];if(id==='D3'&&S&&p3&&jumps(p3).length>=2)S.forEach(function(s){if(s.it&&/「ジャンプ」の向きを「左」に$/.test(s.it.lab||'')){s.it=Object.assign({},s.it,{lab:s.it.lab+oneLab(p3)});HW175.n.multi++;}});}catch(e){}
+    try{var p=(ms||[])[0];if(t&&S&&p&&jumps(p).length>=2)S.forEach(function(s){if(!s.it||!/「ジャンプ」の向きを「(後ろ|左)」に$/.test(s.it.lab||''))return;var it=Object.assign({},s.it,{lab:twoLab(t),ok:function(q){return allT(q,t);}});s.it=it;s.ok=allT(p,t);HW175.n.multi++;});}catch(e){}return S;};}
+  if(typeof tw128Done==='function'){var td0=tw128Done;tw128Done=function(id,ms){var t=jtOf(id);return t?withJt(t,td0,this,arguments):td0.apply(this,arguments);};}
+  // 一言（TRIAL_HINT.D1・D3）：ジャンプの所を「2枚とも」に
+  function seg(t,p){return L(t==='jb'?'「回避」の中の「ジャンプ」2枚とも、向きを いま「{a}」→「後ろ」に（2枚あるので両方。点線の2枚）':'「回避」の中の「ジャンプ」2枚とも、向きを いま「{a}」→「左」に（2枚あるので両方。点線の2枚）',{a:nowNames(p,t)});}
+  var CIR='①②③④⑤';
+  function fixText(h,t,p){if(typeof h!=='string'||!p||jumps(p).length<2)return h;
+    if(t==='jl'){var r3=h.replace(/「回避」の中の「ジャンプ」の向きを いま/,function(m){return '「回避」の中の「ジャンプ」'+oneLab(p)+'の向きを いま';});if(r3!==h)HW175.n.multi++;return r3;}
+    var re=t==='jb'?/「回避」の中の「ジャンプ」の向き いま「[^」]*」→「後ろ」に（[^）]*）/:/「回避」の中の「ジャンプ」の向きを いま「[^」]*」→「左」に（[^）]*）/;
+    var m=h.match(/^(\d)つ直します。/),tail='',body=m?h.slice(m[0].length):h,items;
+    var tl=body.indexOf('　'+L('それでも勝てないとき'));if(tl<0)tl=body.indexOf('　それでも');if(tl>=0){tail=body.slice(tl);body=body.slice(0,tl);}
+    if(m||/^[①-⑤]/.test(body))items=body.split('　').map(function(x){return x.replace(/^[①-⑤]/,'');}).filter(Boolean);else if(re.test(body))items=[body];else if(!allT(p,t)){items=[];tail='';}else return h;/* 「直しは入っています」の文：まだのジャンプがあれば、その1つだけに */
+    var had=items.some(function(x){return re.test(x);});items=items.filter(function(x){return !re.test(x);});
+    if(!allT(p,t))items.push(seg(t,p));else if(!had)return h;
+    if(!items.length)return h;HW175.n.multi++;
+    return (items.length>1||m?L('{n}つ直します。',{n:items.length}):'')+items.map(function(x,i){return (items.length>1||m?CIR.charAt(i):'')+x;}).join('　')+tail;}
+  HW175.fixText=fixText;
+  function hintBoard(id){try{if(typeof DU174!=='undefined'&&DU174.board&&typeof DUEL!=='undefined'&&DUEL.cur!==id)return DU174.board(id);var m=mineNow();return m&&m[0];}catch(e){return null;}}
+  if(typeof TRIAL_HINT!=='undefined')['D1','D3'].forEach(function(id){var ds=Object.getOwnPropertyDescriptor(TRIAL_HINT,id);if(!ds)return;var t=id==='D1'?'jb':'jl',get0=ds.get||function(){return ds.value;},set0=ds.set;
+    try{Object.defineProperty(TRIAL_HINT,id,{configurable:true,enumerable:true,get:function(){var h=id==='D1'?withJt(t,get0,TRIAL_HINT,[]):get0.call(TRIAL_HINT);try{var p=null;if(typeof RP!=='undefined'&&RP&&RP.duel===id&&battle()){var ms=RP.segs[RP.segs.length-1].mine;p=ms&&ms[0];}if(!p)p=hintBoard(id);h=fixText(h,t,p);}catch(e){}return h;},
+      set:function(v){if(set0)set0.call(TRIAL_HINT,v);else ds.value=v;}});}catch(e){}});
+  // 挑戦状の段（FW172 の「後ろ」・KT174 の「左」）：文を「2枚とも」に、✓ は2枚とも
+  function ladderMulti(v){if(!v||!v.fw172)return v;var t=v.fw172==='jump'?'jb':v.fw172==='kjl'?'jl':null;if(!t)return v;var b=S.bots[v.bi];if(!b)return v;var p=b.prog,l=jumps(p);
+    if(l.length<2||allT(p,t))return v;var nm=L(t==='jb'?'後ろ':'左');
+    v=Object.assign({},v);v.fix=v.fix.replace(/中の「[^」]*ジャンプ」の向きを「(後ろ|左)」に/,L('中の「ジャンプ」2枚とも（いま「{a}」）、向きを「{b}」に',{a:nowNames(p,t),b:nm}));HW175.n.multi++;
+    if(v.go&&v.go.fw)v.go=Object.assign({},v.go,{fw:Object.assign({},v.go.fw,{multi:t})});return v;}
+  if(typeof FW172!=='undefined'){var xd0=FW172.xDone;FW172.xDone=function(w,p){if(w&&w.multi)return allT(p,w.multi);return xd0?xd0.apply(this,arguments):null;};
+    if(typeof vd158Go==='function'){var vg0=vd158Go;vd158Go=function(g){var r=vg0.apply(this,arguments);try{if(g&&g.fw&&FW172.want){if(g.fw.multi)FW172.want.multi=g.fw.multi;if(g.fw.hw)FW172.want.hw=g.fw.hw;}}catch(e){}return r;};}}
+  // 点線：直すジャンプ（2枚とも）・選んだ直しのチップ（下の 1c）
+  function cur(){if(typeof inCtx==='undefined'||!inCtx)return st.prog;var t=clone(inCtx.top),c=t.cells[inCtx.idx];if(c&&c.b)c.b=Object.assign({},c.b,{cells:clone(st.prog.cells)});return t;}
+  function marks(){[].forEach.call(document.querySelectorAll('.hw175t'),function(x){x.classList.remove('hw175t');});
+    if(typeof page==='undefined'||page!=='chip'||battle())return;var ctx=typeof inCtx!=='undefined'&&inCtx,p=cur(),t=null,cells=[];
+    try{var d=typeof duelOn==='function'?duelOn():null;if(d&&jtOf(d.id)&&ED_FRIEND){t=jtOf(d.id);var S=tw130State(d.id,mineNow(),null),now=S&&S.filter(function(s){return !s.ok;})[0];if(!now||!/2枚とも/.test(now.it.lab||''))t=null;}}catch(e){t=null;}
+    if(!t&&typeof FW172!=='undefined'&&FW172.want&&FW172.want.multi)t=FW172.want.multi;
+    if(t)jumps(p).forEach(function(j){if(j.ch.a!==t)cells.push(j);});
+    try{var d3=typeof duelOn==='function'?duelOn():null;if(d3&&d3.id==='D3'&&ED_FRIEND){var l3=jumps(p),S3=tw130State('D3',mineNow(),null),n3=S3&&S3.filter(function(s){return !s.ok;})[0];if(l3.length>=2&&n3&&/2枚のうち/.test(n3.it.lab||'')&&l3[0].ch.a!=='jl')cells.push(l3[0]);}}catch(e){}
+    var w=typeof FW172!=='undefined'&&FW172.want&&FW172.want.hw;if(w&&w.both)w.both.forEach(function(i){var x=at(p,w.o,i);if(x&&x.k==='a'&&x.a!==w.to)cells.push({o:w.o,i:i});});
+    cells.forEach(function(j){var c=null;if(ctx&&ctx.idx===j.o)c=c1Cell(j.i);else if(!ctx)c=c1Cell(j.o);if(c)c.classList.add('hw175t');});}
+  var re0=renderEdit;renderEdit=function(){var w=typeof FW172!=='undefined'&&FW172.want;var t=w&&(w.multi||(w.id==='jump'?'jb':w.id==='kjl'?'jl':null));var r=t?withJt(t,re0,this,arguments):re0.apply(this,arguments);try{marks();}catch(e){}return r;};
+  css.push('#boardbox .hw175t{outline:3px dashed #ffd23f!important;outline-offset:2px;border-radius:8px}');
+
+  /* ======== 1c 自分の盤面で人の挑戦状に負けた：この相手と試して、いちばん勝てた1か所 ======== */
+  function ownCase(){if(typeof RP==='undefined'||!RP||!RP.ch158||!hasCH()||!CH158.my||!CH158.cur||fc())return false;var id=CH158.my.id;
+    if(isRec(id))return false;if(typeof FW172!=='undefined'&&FW172.friendRec&&FW172.friendRec())return false;return id==='cf169s'||id==='own';}
+  HW175.ownCase=ownCase;
+  function sig(p){return JSON.stringify(p&&p.cells||[]);}
+  var JD=['jf','jb','jr','jl'],WD=['fwd','back','right','left'],SHR=[90,120,160,200,250,300],ENR=[100,150,300,450,900],ENW=[20,40,60,90];
+  // 1か所の直しの候補：{o,i,f（'r'|'w'|'a'|'n'|'del'）,to,from,both（同じ種類の全部の i）}
+  function cands(p){var out=[],seen={};function add(c){var k=c.o+'|'+c.i+'|'+c.f+'|'+c.to+'|'+(c.both?'b':'');if(seen[k])return;seen[k]=1;out.push(c);}
+    var st0=R.startOf?R.startOf(p):0;
+    chips(p).forEach(function(x){var ch=x.ch;
+      if(x.grp){if(R.isMy(ch)&&x.o!==st0)add({o:x.o,i:-1,f:'del',from:cName(ch)});return;}
+      if(ch.k==='c'&&ch.c){var t=ch.c.t;if(t==='sh')SHR.forEach(function(r){if(r!==(ch.c.r|0))add({o:x.o,i:x.i,f:'r',from:ch.c.r|0,to:r});});
+        if(t==='en'){ENR.forEach(function(r){if(r!==(ch.c.r|0))add({o:x.o,i:x.i,f:'r',from:ch.c.r|0,to:r});});ENW.forEach(function(w){if(w!==(ch.c.w|0))add({o:x.o,i:x.i,f:'w',from:ch.c.w|0,to:w});});}return;}
+      if(ch.k==='a'){var cat=famOfA(ch.a),L0=cat==='jump'?JD:cat==='move'?WD:cat==='turn'?['tr','tl']:null;
+        if(L0){var sm=same(p,x.o,x.i);L0.forEach(function(a){if(a===ch.a)return;add({o:x.o,i:x.i,f:'a',from:ch.a,to:a});if(sm.length>=2&&cat!=='turn')add({o:x.o,i:sm[0],f:'a',from:ch.a,to:a,both:sm});});}
+        if(ch.a==='fire'&&(ch.n===1||ch.n===2))add({o:x.o,i:x.i,f:'n',from:ch.n,to:3});}});
+    return out;}
+  function apply(p,c){var q=clone(p);if(c.f==='del'){q.cells[c.o]=null;return q;}
+    (c.both||[c.i]).forEach(function(i){var x=at(q,c.o,i);if(!x)return;if(c.f==='r')x.c.r=c.to;else if(c.f==='w')x.c.w=c.to;else if(c.f==='a'){if(famOfA(x.a)===famOfA(c.to))x.a=c.to;if(x.p&&R.hasWait&&!R.hasWait(x.a))delete x.p;}else if(c.f==='n')delete x.n;});return q;}
+  HW175.cands=cands;HW175.apply=apply;
+  // 試合（画面の挑戦状と同じ：自分の人数は相手に合わせる・決着モード）
+  function setup(c,my,board){var foes=c.team.map(function(p){return clone(p);}),n=foes.length,mine=(my.team||[]).slice(0,n).map(clone);while(mine.length<n)mine.push(clone(mine[mine.length-1]));
+    var s0=board?sig(board):null;return {foes:foes,mine:mine,target:s0};}
+  function play(su,p,seed){var a=su.mine.map(function(q){if(su.target&&sig(q)===su.target){var x=clone(p);x.name=q.name;return x;}return clone(q);});a.forEach(function(q){delete q.pos;});
+    var rule=Object.assign({},R.withPos(undefined,a)||{});if(typeof DR171==='undefined'||DR171.on)rule.dr171=1;var S2=R.create(a,su.foes.map(clone),seed,0,rule);var g=0;while(!S2.over&&g++<200000)R.step(S2);HW175.n.sims++;return S2.winner===0?1:S2.winner===1?0:0.5;}
+  HW175.play=play;HW175.setup=setup;
+  function seedOf(s){return ((1000+s)*2654435761)%1e9;}
+  // 裏で少しずつ試す。key＝相手のコード＋自分の盤面
+  function jobKey(c,p){return String(c.card||c.code||c.name||'')+'|'+sig(p);}
+  function solveStart(){if(!hasCH()||!CH158.cur||!CH158.my||fc())return;var id=CH158.my.id;if(isRec(id))return;if(!(id==='cf169s'||id==='own'))return;
+    var c=CH158.cur,my=CH158.my,p=my.team&&my.team[0];if(!p)return;var k=jobKey(c,p);if(HW175.cache[k])return;
+    var su=setup(c,my,p),cs=cands(p);var job={k:k,su:su,p:p,cs:cs,w:[],base:0,done:false,cb:[],q:[],qi:0,ph:1,pp:{}};job.w=cs.map(function(){return 0;});
+    for(var x=-1;x<cs.length;x++)for(var s=1;s<=HW175.K1;s++)job.q.push([x,s]);HW175.job=job;HW175.cache[k]=job;HW175.n.solve++;tick(job);}
+  HW175.solveStart=solveStart;HW175.K1=8;HW175.top=6;
+  // 同じことを一度に（自動テストの測り用）：{c, pct, base} か null
+  HW175.solveSync=function(c,my,p){var job={su:setup(c,my,p),p:p,cs:cands(p),w:[],base:0,done:false,cb:[],q:[],qi:0,ph:1,pp:{},sync:1};job.w=job.cs.map(function(){return 0;});
+    for(var x=-1;x<job.cs.length;x++)for(var s=1;s<=HW175.K1;s++)job.q.push([x,s]);var o=HW175.job;HW175.job=job;try{while(!job.done)tick(job);}finally{HW175.job=o;}return job.best?{c:job.best.c,pct:job.best.pct,base:job.basePct}:{c:null,base:job.basePct};};
+  // 1回目：全部の候補を K1 戦ずつ → よかった上位 top 個と今の盤面だけ、残り（K まで）を試す
+  function tick(job){if(job.done||HW175.job!==job)return;var t0=Date.now(),busy=battle()&&typeof S!=='undefined'&&S&&!S.over;
+    try{while(Date.now()-t0<(busy?10:40)){if(job.qi>=job.q.length){if(job.ph===1){job.ph=2;var ord=job.cs.map(function(c,i){return i;}).sort(function(a,b){return job.w[b]-job.w[a];}).slice(0,HW175.top);job.keep=ord;job.q=[];job.qi=0;
+            [-1].concat(ord).forEach(function(x){for(var s=HW175.K1+1;s<=HW175.K;s++)job.q.push([x,s]);});continue;}fin(job);return;}
+        var it=job.q[job.qi++],x=it[0],pp=x<0?job.p:(job.pp[x]||(job.pp[x]=apply(job.p,job.cs[x])));var r=play(job.su,pp,seedOf(it[1]));if(x<0)job.base+=r;else job.w[x]+=r;}}catch(e){job.done=true;job.err=String(e);return;}
+    if(!job.sync)setTimeout(function(){tick(job);},busy?30:0);}
+  function fin(job){job.done=true;var K=HW175.K,best=-1,bv=-1;(job.keep||[]).forEach(function(i){var v=job.w[i];if(v>bv+1e-9){bv=v;best=i;}});
+    job.basePct=Math.round(job.base/K*100);job.best=best>=0&&bv/K*100>=job.basePct+HW175.gain?{c:job.cs[best],pct:Math.round(bv/K*100)}:null;job.pp=null;
+    var cb=job.cb;job.cb=[];cb.forEach(function(f){try{f(job);}catch(e){}});}
+  // 文と「直す所を見る」
+  function fName(f){return f==='r'?L('距離'):f==='w'?L('角度（扇形の幅）'):f==='a'?L('向き'):f==='n'?L('撃つ数'):'';}
+  function val(f,v){if(f==='a'){var x=R.ACT[v];return x?'「'+L(x.name).replace(/にジャンプ$|に歩く$|を向く$/,'')+'」':v;}if(f==='n')return L('{n}発',{n:v});return String(v);}
+  function chipLab(p,c){var x=at(p,c.o,c.i),nm=cName(x);if(c.both)return L('「{n}」2枚とも',{n:L(R.ACT[x.a]&&R.ACT[x.a].cat==='jump'?'ジャンプ':R.ACT[x.a].cat==='move'?'歩く':nm)});
+    var sm=c.i>=0?same(p,c.o,c.i):[];return '「'+nm+'」'+(sm.length>=2?L('（{p}の）',{p:typeof cellName==='function'?cellName(c.i):''}):'');}
+  function stepText(p,c){if(c.f==='del')return L('上から{k}つ目の「{g}」を選んで、Delete で外そう。',{k:gRank(p,c.o),g:c.from});
+    var g=p.cells[c.o],lab=chipLab(p,c);
+    if(c.i>=0&&g&&g.k==='g')return L('上から{k}つ目の「{g}」を開いて、中の{c}の{f}を いま {a} → {b} に。',{k:gRank(p,c.o),g:R.myName(g.nm),c:lab,f:fName(c.f),a:val(c.f,c.from),b:val(c.f,c.to)});
+    return L('盤面の{c}の{f}を いま {a} → {b} に。',{c:lab,f:fName(c.f),a:val(c.f,c.from),b:val(c.f,c.to)});}
+  function stepGo(p,c,bi){var g={bi:bi,o:c.o,lab:'',fw:{id:'hw175',i:c.i,hw:{o:c.o,i:c.i,f:c.f,to:c.to,both:c.both||null}}},x=at(p,c.o,c.i),nm=cName(x);
+    g.fw.lab=L('この「{a}」',{a:nm});
+    if(c.f==='a'){g.fw.btn='#dirseg button[data-a="'+c.to+'"]';g.fw.blab=L('ここを押して{a}に',{a:val('a',c.to)});}
+    else if(c.f==='r'){g.fw.field=/^距離/;g.fw.blab=L('距離をここで {n} に',{n:c.to});}
+    else if(c.f==='w'){g.fw.field=/^角度/;g.fw.blab=L('角度をここで {n} に',{n:c.to});}
+    else if(c.f==='n'){g.fw.btn='#firen button[data-v=""]';g.fw.blab=L('ここで「●●● 3発」に');}
+    else if(c.f==='del'){g.fw.lab=L('この「{a}」を選んで Delete',{a:c.from});g.fw.i=-1;}
+    return g;}
+  function hwDone(w,p){if(!w)return false;if(w.f==='del')return !p.cells[w.o]||!(p.cells[w.o].k==='g');
+    return (w.both||[w.i]).every(function(i){var x=at(p,w.o,i);if(!x)return false;if(w.f==='r')return x.c&&(x.c.r|0)===w.to;if(w.f==='w')return x.c&&(x.c.w|0)===w.to;if(w.f==='a')return x.a===w.to;if(w.f==='n')return x.k==='a'&&!(x.n===1||x.n===2);return false;});}
+  HW175.done=hwDone;
+  if(typeof FW172!=='undefined'){var xd1=FW172.xDone;FW172.xDone=function(w,p){if(w&&w.hw)return hwDone(w.hw,p);return xd1?xd1.apply(this,arguments):null;};}
+  // 前の負けで出した直し（入っていたら ✓）
+  var LAST={k:'',d:null,lab:''};
+  function fill(v,job,p){if(!job.best)return false;var c=job.best.c,pre='';
+    var ck=String(CH158.cur.card||CH158.cur.code||CH158.cur.name||'');if(LAST.k===ck&&LAST.d&&hwDone(LAST.d,p))pre=L('✓ 入っている直し：{l}。',{l:LAST.lab})+L('つぎの一手：');
+    v.fix=pre+stepText(p,c)+L('この相手と試すと、10戦に {a}戦 → {b}戦 くらい勝てます',{a:Math.round(job.basePct/10),b:Math.round(job.best.pct/10)});
+    v.t=c.f==='del'?L('この相手には、「{g}」の動きが合っていないのかも',{g:c.from}):L('この相手には、{c}の{f}が合っていないのかも',{c:chipLab(p,c),f:fName(c.f)});
+    v.go=stepGo(p,c,v.bi);v.hw175=1;v.fw172='hw175';HW175.n.fix++;
+    LAST={k:ck,d:{o:c.o,i:c.i,f:c.f,to:c.to,both:c.both||null},lab:(c.f==='del'?L('「{g}」を外した',{g:c.from}):chipLab(p,c).replace(/（[^）]*）$/,'')+' '+val(c.f,c.to))};return true;}
+  function own(v){if(!v||v.trial||!ownCase())return v;var bi=-1;S.bots.forEach(function(x,k){if(bi<0&&x.tm===0)bi=k;});if(bi<0)return v;v=Object.assign({},v,{bi:bi});var b=S.bots[bi];
+    var p=RP.segs[0].mine[0]||b.prog,k=jobKey(CH158.cur,p),job=HW175.cache[k];
+    if(!job){try{var my=CH158.my;var keep=my.team;my.team=[p].concat((keep||[]).slice(1));solveStart();my.team=keep;}catch(e){}job=HW175.cache[k];}
+    if(!job)return v;v=Object.assign({},v);
+    if(job.done){fill(v,job,p);return v;}
+    // まだ：いまの直し方を出しておき、終わったら入れかえる
+    v.pend=1;var v0=v;job.cb.push(function(j){try{if(!(typeof VD!=='undefined'&&VD.v===v0))return;if(fill(v0,j,p)){delete v0.pend;remount(v0);}else{delete v0.pend;remount(v0);}}catch(e){}});return v;}
+  function remount(v){try{if(typeof CA170!=='undefined'&&CA170.v&&CA170.v.c===CH158.cur)CA170.v={t:v.t,fix:v.fix,go:v.go,c:CH158.cur};}catch(e){}
+    try{var g=battle()&&$('vd158');if(g){var sp=g.querySelectorAll('.vdr>span');if(sp[0])sp[0].textContent=v.t;if(sp[1])sp[1].textContent=v.fix;var pn=g.querySelector('.hw175p');if(pn)pn.remove();
+        if(v.go&&!$('vd158go')){var bt=el('button','btn c1lgo',L('直す所を見る ▶'));bt.id='vd158go';bt.type='button';bt.onclick=function(e){e.stopPropagation();edSnd('pick');vd158Go(v.go);};g.appendChild(bt);}
+        else if(v.go){var b2=$('vd158go');b2.onclick=function(e){e.stopPropagation();edSnd('pick');vd158Go(v.go);};}
+        if(typeof KT174!=='undefined'&&KT174.resUi)KT174.resUi();if(typeof rfFit==='function')rfFit();}}catch(e){}
+    try{if(!battle()&&typeof page!=='undefined'&&page==='chip')renderEdit();}catch(e){}}
+  // 調べている間の一言（結果の窓の「直し方」に小さく）
+  if(typeof vd158Mount==='function'){var vm0=vd158Mount;vd158Mount=function(){var r=vm0.apply(this,arguments);try{var v=typeof VD!=='undefined'&&VD.v;var g=$('vd158');if(v&&v.pend&&g&&!g.querySelector('.hw175p')){var s=el('small','vdnote hw175p',L('直し方を、この相手と試して選んでいます…'));g.appendChild(s);}}catch(e){}return r;};}
+
+  /* ======== 1b 文の中のチップ：行き先のパレットに無く、盤面にも無いものには「○ から使えます」 ======== */
+  function note(v){if(!v||!v.fix||typeof CHIPTAG==='undefined')return v;var sid=destSid();if(!sid)return v;var p=null;try{p=S.bots[v.bi].prog;}catch(e){}
+    var miss=[],re=/「([^「」（]+)」/g,m;while((m=re.exec(v.fix))){var t=CHIPTAG[m[1]];if(!t||t[0]==='g')continue;var key=t[0]+':'+(t[0]==='a'?({jf:'jump',fwd:'walk',tr:'turn'}[t[1]]||t[1]):t[1]);
+      if(palHas(key,sid))continue;var onB=p&&chips(p).some(function(x){return x.ch.k===t[0]&&(t[0]==='c'?x.ch.c&&x.ch.c.t===t[1]:x.ch.a===t[1]);});if(onB)continue;
+      var stg=typeof SH_CHIP!=='undefined'?SH_CHIP[key]:null;if(miss.indexOf(m[1])<0)miss.push([m[1],stg]);}
+    if(!miss.length)return v;v=Object.assign({},v);miss.forEach(function(x){v.fix+=L('（「{c}」は {s} から使えます）',{c:x[0],s:x[1]||L('製品版')});});
+    if(v.go&&v.go.pal&&!palHas(v.go.pal,sid))v.go=null;HW175.n.note++;return v;}
+  HW175.note=note;
+
+  // vdLose をいちばん外で包む：2（段の2枚）→ 1c（自分の盤面）→ 1b（念のため）
+  if(typeof vdLose==='function'){var vl0=vdLose;vdLose=function(o){var fr=false;try{fr=typeof FW172!=='undefined'&&FW172.friendRec&&!!FW172.friendRec();}catch(e){}
+    var v=fr?withJt('jb',vl0,this,arguments):(fc()?withJt('jl',vl0,this,arguments):vl0.apply(this,arguments));
+    try{v=ladderMulti(v);}catch(e){}try{v=own(v);}catch(e){}try{v=note(v);}catch(e){}return v;};}
+
+  /* ======== 3 パレット：選んだチップがあるときは「置きかえますか？」 ======== */
+  function guided(){try{return !!(st.story&&st.story.cur&&typeof GUIDE!=='undefined'&&!GUIDE.off);}catch(e){return false;}}
+  HW175.guided=guided;
+  function askClose(){var a=$('hw175ask');if(a)a.remove();HW175.ask=null;}
+  function ask(it,b){var ch=st.prog.cells[selCell];if(!ch)return false;var nw=null,ob=brush;brush=it;try{nw=brushOver(ch);}catch(e){nw=null;}brush=ob;if(!nw)return false;
+    askClose();var i=selCell,d=el('div','hw175ask');d.id='hw175ask';d.setAttribute('role','dialog');
+    d.appendChild(el('b',null,L('「{a}」を「{b}」に置きかえますか？',{a:cName(ch)||R.chipText(ch),b:typeof palName==='function'?palName(it):it.key})));
+    var r=el('div','hw175ab'),y=el('button','btn go2',L('置きかえる'));y.id='hw175yes';y.type='button';var k=el('kbd','kk77','Enter');y.appendChild(k);
+    var n=el('button','btn',L('置きかえずに、空きマスに置く'));n.id='hw175no';n.type='button';
+    y._go=function(){askClose();if(selCell!==i)selCell=i;brush=it;var ok=false;try{ok=brushReplace(i);}catch(x){}brush=null;lastPut=i;freshPut=-1;renderEdit();};
+    n._go=function(){askClose();selCell=-1;selEnd=-1;freshPut=-1;setBrush(it);try{emsg(L('置くチップ：{n}（空きマスを押すと置けます）',{n:typeof palName==='function'?palName(it):''}));}catch(x){}};
+    r.appendChild(y);r.appendChild(n);d.appendChild(r);
+    var cell=typeof c1Cell==='function'?c1Cell(i):null,host=document.body;host.appendChild(d);
+    /* 置く場所：押したパレットのチップの左（盤面のマスにかぶせない）。左に入らなければ、そのチップの下 */
+    try{var q=b.getBoundingClientRect(),w=d.offsetWidth,h=d.offsetHeight,x=q.left-w-10,yv=q.top+q.height/2-h/2;if(x<8){x=Math.min(innerWidth-w-8,Math.max(8,q.left));yv=q.bottom+8;}
+      yv=Math.max(8,Math.min(innerHeight-h-8,yv));d.style.left=x+'px';d.style.top=yv+'px';}catch(x){}
+    HW175.ask={i:i,it:it};HW175.n.ask++;setTimeout(function(){try{y.focus();}catch(x){}},0);return true;}
+  document.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('#palette .palb'):null;
+    if(!b){if($('hw175ask')&&!(e.target.closest&&e.target.closest('#hw175ask')))askClose();return;}
+    try{if(typeof palDragged!=='undefined'&&palDragged)return;if(guided()||typeof selCell==='undefined'||selCell<0||(typeof multi==='function'&&multi())||!st.prog.cells[selCell])return;
+      var key=b.dataset.k;if(!key||key==='pick')return;var it=null;palItems().forEach(function(x){if(x.key===key)it=x;});if(!it)return;
+      if(typeof guideNoReplace==='function'&&guideNoReplace(b))return;
+      if(ask(it,b)){e.preventDefault();e.stopPropagation();edSnd&&edSnd('pick');}}catch(x){}},true);
+  // 確かめのボタン：プロトコルの小窓の「外のボタンを押したら閉じる」（13_folder.js・document の capture）より先に受ける
+  window.addEventListener('click',function(e){var t=e.target&&e.target.closest?e.target.closest('#hw175ask button'):null;if(!t)return;e.preventDefault();e.stopPropagation();if(t._go)t._go();},true);
+  document.addEventListener('keydown',function(e){if(!$('hw175ask'))return;if(e.key==='Enter'){e.preventDefault();e.stopPropagation();$('hw175yes').click();}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();askClose();}},true);
+  var sp0=setPage;setPage=function(){askClose();return sp0.apply(this,arguments);};
+  css.push('#hw175ask{position:fixed;z-index:9000;max-width:340px;padding:10px 12px;border:1px solid #6b5a1e;border-left:3px solid #ffd84d;border-radius:10px;background:#1b1a12;color:#f3e9c4;font-size:13px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.5)}',
+    '#hw175ask b{display:block;color:#ffd84d;margin-bottom:6px}#hw175ask .hw175ab{display:flex;gap:6px;flex-wrap:wrap}#hw175ask .btn{width:auto;margin:0;padding:6px 10px;font-size:13px}#hw175ask kbd{margin-left:6px;font-size:11px}',
+    '#res .vdlose .hw175p{display:block;margin:2px 0 0;font-size:12px;color:#9fb3cc}');
+
+  var s=el('style');s.id='hw175css';s.textContent=css.join('\n');document.head.appendChild(s);
+  window.__hw175={state:function(){var j=HW175.job;return {n:HW175.n,job:j?{done:j.done,base:j.basePct,best:j.best?{f:j.best.c.f,to:j.best.c.to,pct:j.best.pct}:null,nc:j.cs.length,err:j.err||''}:null,last:LAST.d,ask:!!$('hw175ask')};},LAST:function(){return LAST;}};
+})();
+
+/* ---- v0.175 作業（team/v175b・ブラインド7回目 v0.174 楽しさ 4/5 の直し：体験版の実戦）。つまみ LK175・URL ?lk175=0 で off（＝v0.174 と同じ） ----
+ *  元のファイルは変えず、外から包む（7zzzzz_du174.js より後に読ませるため 7zzzzzz_ の名前）。体験版（ED_FRIEND）だけ。確かめ：node tools/ui_lk175.js
+ *  1 実戦3・4 は一言ガイドの直しを全部入れても負けることがあり、そのとき結果に「直しはもう全部入っています。もう1戦」とだけ出て運任せになる（r28・r36）。
+ *    負けた理由は「壁ぎわで動けなくなっていた」なのに、直す方法が示されない
+ *    → 全部入りで負けたときは、負けた理由に合う「もう一手」を出す（「直す所を見る ▶」は「回避」の中へ）。もう一手も入っていて負けたときは、今までどおり「もう1戦」
+ *      もう一手：「回避」の中の「ジャンプ」の向き 左→（EX の to）。下がりながら撃つと壁ぎわに追いこまれ、左に跳ぶと壁に当たって止まる → 壁から抜ける向きへ跳ぶ
+ *      （一言どおりで負けた試合は、全部 負けた理由が「壁ぎわ」だった：実戦3 33/33・実戦4 35/35。100戦）
+ *      さがし方（一言どおりの盤面にもう1つだけ足す・各100戦）：
+ *        接近の距離 150→250/300/400 は下がる（44〜15％）・接近の角度 40→90 は変わらない・攻撃の向きを変える 右→左 は大きく下がる
+ *        回避のジャンプ 左→後ろ：実戦3 81・実戦4 64／左→右：実戦3 72・実戦4 81／左→前：実戦3 59・実戦4 75
+ *      → 実戦3 は 左→後ろ（実戦1 の直しと同じ向き）、実戦4 は 左→右
+ *    あわせて相手が受ける弾のダメージ（arm.d）を少し上げる（200戦）：実戦3 0.9→1.05（一言どおり 68→73・もう一手 86）・実戦4 1.7→1.8（62→67・もう一手 84）
+ *      実戦2 は 75〜80％ にしたかったが、数字が崖になっていて下げられない（白の向き直り 0.13→0.135 で 91・0.139 で 89・0.14 で 36・0.15 で 0。
+ *      arm.d・白の耐久・飛びかかりの倍率は 200戦とも 86 のまま）→ 実戦2 は v0.174 のまま（86％）
+ *  2 実戦カードの「勝てないとき」の文が長い → カードは「接近の歩く→後ろ」のように直す所だけを1〜2行（どのチップを押して右の欄で何を変えるかは、選んだあとの直す画面の一言・結果の直し方と、カードの title）
+ *  3 時間切れの判定が分かりにくい → 結果の1行目を「時間切れ：残り体力の合計で決めた（自分 ○％ / 相手 ○％）→ 判定負け」にして改行（3対3 は「満タン 300％」も）
+ * ---- */
+var LK175={on:!/[?&]lk175=0(&|$)/.test(typeof location!=='undefined'?location.search||'':''),
+  ARM:{D4:1.05,D9:1.8},
+  /* もう一手：回避のジャンプの向き（左 → to） */
+  EX:{D4:{to:'jb'},D9:{to:'jr'}},
+  /* もう一手まで入れたときの勝てる割合（10戦に何戦。M で測った値を丸めたもの） */
+  WIN:{D4:9,D9:8},
+  n:{ex:0,exok:0,card:0,judge:0}};
+if(typeof DU174==='undefined'||!DU174.on)LK175.on=false;
+(function(){if(!LK175.on||typeof ED_FRIEND==='undefined'||!ED_FRIEND||typeof R==='undefined'||!R.DUELS)return;
+  function duel(id){return R.DUELS.filter(function(x){return x.id===id;})[0];}
+  function isT(id){return !!id&&typeof TRIAL_DUELS!=='undefined'&&TRIAL_DUELS.indexOf(id)>=0;}
+
+  /* ---- 1a：数字 ---- */
+  try{Object.keys(LK175.ARM).forEach(function(id){var d=duel(id);if(!d||d._lk175)return;d._lk175=1;var r=JSON.parse(JSON.stringify(d.rule||{}));r.arm=Object.assign({v:1},r.arm||{},{d:LK175.ARM[id]});d.rule=r;});}catch(e){}
+
+  var EN={
+    '一言ガイドの直しは全部入っています。負けた理由に合わせて、もう一手：':'All the tip\'s fixes are in. One more move for this loss: ',
+    '「回避」の中の「ジャンプ」のチップを押して、右の欄の向きを いま「{a}」→「{b}」に（壁ぎわに追いこまれても、壁から抜ける向きへ跳ぶ）':
+      'Press the "Jump" chip in "Dodge" and change its direction in the right panel: now "{a}" → "{b}" (jump away from the wall when you\'re cornered)',
+    '「回避」の中の「ジャンプ」のチップを押して、右の欄の向きを いま「{a}」→「{b}」に（よけたあと、動ける向きへ跳ぶ）':
+      'Press the "Jump" chip in "Dodge" and change its direction in the right panel: now "{a}" → "{b}" (jump toward open space after dodging)',
+    'もう一手（回避のジャンプ {b}）も入っています。相手の動きで勝ち負けが分かれます（この盤面で 10戦に {n}戦くらい勝てます）。盤面はそのままで「▶ もう1戦」を押してみよう':
+      'The extra move (Dodge jump {b}) is in too. Results vary with the opponent\'s moves (about {n} wins in 10 with this board). Keep the board and press "▶ Again"',
+    '負けたら、結果の「直し方」に 負けた理由に合う「もう一手」が出ます':'If you lose, the result shows "one more move" that fits the reason you lost',
+    '✓ もう一手（回避のジャンプ {b}）も入っています':'✓ The extra move (Dodge jump {b}) is in too',
+    '時間切れ：残り体力の合計で決めた（自分 {a}％ / 相手 {b}％{m}）→ {r}':'Time up: decided by total HP left (you {a}% / opponent {b}%{m}) → {r}',
+    '・満タン {f}％':', full = {f}%','判定勝ち':'win on decision','判定負け':'loss on decision','引き分け':'draw'};
+  try{if(typeof LT!=='undefined'&&LT.en)for(var k in EN)if(!Object.prototype.hasOwnProperty.call(LT.en,k))LT.en[k]=EN[k];if(typeof LTS!=='undefined')LTS=null;}catch(e){}
+
+  /* ---- 1b：もう一手 ---- */
+  function grp(p,f,nm){var r=null;(p&&p.cells||[]).forEach(function(c,i){if(!r&&c&&c.k==='g'&&(c.f===f||c.nm===nm))r={g:c,o:i};});return r;}
+  function evJ(p){var g=grp(p,'evd','回避'),r=null;if(!g)return null;(g.g.b&&g.g.b.cells||[]).forEach(function(x){if(!r&&x&&x.k==='a'&&R.ACT[x.a]&&R.ACT[x.a].cat==='jump')r=x;});return r;}
+  function jName(a){var x=R.ACT&&R.ACT[a];return x?L(x.name).replace(/にジャンプ$|でジャンプ$/,''):a;}
+  function exOK(id,p){var E=LK175.EX[id],j=evJ(p);return !!E&&!!j&&j.a===E.to;}
+  function exUse(id,p){return !!LK175.EX[id]&&!!p&&R.bodyOf(p)===R.BODY0&&!!evJ(p);}/* 見本の機体（別の盤面）には出さない */
+  LK175.exOK=exOK;LK175.evJ=evJ;
+  function exLine(id,p,why){var j=evJ(p),b=jName(LK175.EX[id].to);
+    return why==='wall'?L('「回避」の中の「ジャンプ」のチップを押して、右の欄の向きを いま「{a}」→「{b}」に（壁ぎわに追いこまれても、壁から抜ける向きへ跳ぶ）',{a:jName(j.a),b:b})
+      :L('「回避」の中の「ジャンプ」のチップを押して、右の欄の向きを いま「{a}」→「{b}」に（よけたあと、動ける向きへ跳ぶ）',{a:jName(j.a),b:b});}
+  LK175.exLine=exLine;
+  if(typeof vdTrial==='function'){var vt0=vdTrial;vdTrial=function(v){var r=vt0.apply(this,arguments);
+    try{if(v&&v.trial&&RP&&LK175.EX[RP.duel]){var id=RP.duel,ms=RP.segs[RP.segs.length-1].mine,p=ms&&ms[0];
+      if(exUse(id,p)&&tw128Done(id,ms)){
+        if(!exOK(id,p)){v.fix=L('一言ガイドの直しは全部入っています。負けた理由に合わせて、もう一手：')+exLine(id,p,v.why);
+          var g=grp(p,'evd','回避');v.go=g?{bi:0,o:g.o,lab:L('この「回避」の中')}:v.go;delete v.tr172;v.lk175=1;LK175.n.ex++;}
+        else{v.fix=L('もう一手（回避のジャンプ {b}）も入っています。相手の動きで勝ち負けが分かれます（この盤面で 10戦に {n}戦くらい勝てます）。盤面はそのままで「▶ もう1戦」を押してみよう',{b:jName(LK175.EX[id].to),n:LK175.WIN[id]||7});
+          LK175.n.exok++;}}}}catch(e){}return r;};}
+  // 直す画面の一言（全部入っているとき）：「負けたら もう1戦」→「負けたら もう一手が出ます」／もう一手も入っていれば ✓
+  if(typeof tw128Box==='function'){var bx0=tw128Box;tw128Box=function(){var r=bx0.apply(this,arguments);
+    try{var b=$('tw128hint'),d=duelOn();if(b&&d&&LK175.EX[d.id]&&b.className==='ok'){var p=mineNow()[0];if(exUse(d.id,p)){var s=b.querySelector('.tr172s');
+      if(!s){s=el('small','tr172s');b.appendChild(s);}
+      var t=exOK(d.id,p)?L('✓ もう一手（回避のジャンプ {b}）も入っています',{b:jName(LK175.EX[d.id].to)}):L('負けたら、結果の「直し方」に 負けた理由に合う「もう一手」が出ます');
+      if(s.textContent!==t)s.textContent=t;s.classList.add('lk175s');}}}catch(e){}return r;};}
+
+  /* ---- 2：カードの「勝てないとき」は短く ---- */
+  function shortHint(h){if(!h)return '';var segs=String(h).replace(/^\d+つ直します。/,'').split('　'),o=[];
+    segs.forEach(function(s){if(/^それでも勝てないとき/.test(s))return;s=s.replace(/^[①②③④]/,'');var nm='',m;
+      if((m=s.match(/「(接近|回避|攻撃)」を置/)))nm=m[1]+'を置く';
+      else if((m=s.match(/「(接近|回避|攻撃)」の中の「([^」]+)」/)))nm=m[1]+'の'+m[2];
+      else if((m=s.match(/「([^」]+)」/))&&!/見本|パレット|プロトコル/.test(m[1]))nm=m[1];
+      if(!nm)return;var to=s.match(/→\s*「([^」]+)」/)||s.match(/→\s*(\d+発?)/);
+      o.push(nm+(to&&!/を置く$/.test(nm)?'→'+to[1]:''));});
+    return o.join('・');}
+  LK175.shortHint=shortHint;
+  function cards(){if(L('勝てないとき：')!=='勝てないとき：')return;/* 日本語のときだけ（英語は今までどおり） */
+    TRIAL_DUELS.forEach(function(id){var h=document.querySelector('#duel .duelb[data-did='+id+'] .dchint');if(!h||h.classList.contains('ok'))return;var full=TRIAL_HINT[id],s=shortHint(full);if(!s)return;
+      var t='💡 '+L('勝てないとき：')+s;if(h.firstChild&&h.firstChild.nodeType===3&&h.firstChild.nodeValue===t)return;
+      h.textContent=t;h.title=L(full);h.classList.add('lk175');LK175.n.card++;});}
+  LK175.cards=cards;
+  if(typeof renderDuel==='function'){var rd0=renderDuel;renderDuel=function(){var r=rd0.apply(this,arguments);try{cards();}catch(e){}return r;};}
+
+  /* ---- 3：時間切れの判定 ---- */
+  if(typeof judgeLine79==='function'){var jl0=judgeLine79;judgeLine79=function(){try{var a=0,b=0,na=0,nb=0;S.bots.forEach(function(x){var p=x.dead?0:Math.max(0,x.hp);if(x.tm===0){a+=p;na++;}else{b+=p;nb++;}});
+      var w=S.winner,m=Math.max(na,nb)>1?L('・満タン {f}％',{f:Math.max(na,nb)*100}):'';LK175.n.judge++;
+      return L('時間切れ：残り体力の合計で決めた（自分 {a}％ / 相手 {b}％{m}）→ {r}',{a:Math.round(a),b:Math.round(b),m:m,r:w===0?L('判定勝ち'):w===1?L('判定負け'):L('引き分け')})+'\n';}catch(e){return jl0.apply(this,arguments);}};}
+
+  var cs=document.createElement('style');cs.id='lk175css';cs.textContent='.dcard .dchint.lk175{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}'+
+    '#rsub{white-space:pre-line}';
   document.head.appendChild(cs);
   try{if($('duel'))renderDuel();if(typeof renderEdit==='function')renderEdit();}catch(e){}
 })();
