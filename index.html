@@ -1945,7 +1945,7 @@ body.pc:not(.pgall).pg-robo #motions{display:grid;grid-template-columns:repeat(6
 <div id="shell">
 <aside id="side" aria-label="メニュー" data-l-aria>
   <div class="brand"><button id="navtog" data-nav="toggle" title="メニューを開く・たたむ" data-l-title aria-label="メニューを開く・たたむ" data-l-aria aria-expanded="true"><i></i><i></i><i></i></button>
-    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.175（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
+    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.176（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
   <nav id="pages" aria-label="ページ" data-l-aria>
     <button data-nav="story" id="nav-story" class="stog" title="ストーリー中と自由に組むを切りかえる" data-l-title><i data-ni="story"></i><span>ストーリー</span></button>
     <button data-pg="story" id="nav-stlist" class="sub" title="ストーリーの面の一覧：面を選んで始める" data-l-title><i data-ni="list"></i><span data-l>面を選ぶ</span></button>
@@ -21972,6 +21972,7 @@ function rescueSkip(id){var sy=st.story,i=storyIdx(id),s=R.storyStage(id),nx=R.S
  *   いちばん上の版が、画面の上の版の表示（page.html の「試作 vX」）と同じになるようにする（build.js が確かめる）
  * 見た版は端末に保存（localStorage の robo_seen_ver）。自動のテスト（Playwright など navigator.webdriver のとき）は自動で出さない（ほかの画面の確かめのじゃまをしないため） */
 var CHANGES=[
+{v:'v0.176',d:'2026-12-12',l:['1章をまだ遊んでいない人も、実戦を 1-6 の答えの盤面から始め、一言どおりに直して勝てるように','実戦の見本を少し弱めた（奥の手として 70% 前後）','挑戦状のおすすめ3チームに、それぞれ違う説明','返された挑戦状で「ストーリーの盤面」と「自分のチーム」が同じなら1つにまとめ、違うなら違う所を一言で','カードの絵が「描いています…」のまま止まらないように。1-4 の指・1-2 の数字の欄を見やすく']},
 {v:'v0.175',d:'2026-12-12',l:['返された挑戦状の直し方に、置けないチップが出ないように。自分の盤面で負けたら「この相手と試していちばん勝てた1か所」を出す','ジャンプが2枚あるときは「2枚とも」か「点線の1枚」かを示すように','チップを選んだままパレットを押すと「置きかえますか？」と聞くように','実戦3・4 で直しを全部入れても負けたら「もう一手」を出すように','実戦カードの一言を短く。時間切れの判定のわけを1行で']},
 {v:'v0.174',d:'2026-12-12',l:['実戦ごとに盤面を分けた（どの実戦も 1-6 の盤面から始まり、直した盤面はその実戦だけに残る）','実戦3・4 を作り直し。自分の盤面に1〜2手の直しで勝てる形に（見本は奥の手）','自分で直して勝つと「自分の直しで勝った！」と直した所を出すように','キットの挑戦状の直し方を段で（撃つ数→ジャンプ→弾の位置）。挑戦状は自分の盤面で作るのが基本に','負けたあとは「直す所を見る」を大きく、同じ働きのボタンをまとめた。2-2 のダブルクリックを開きやすく']},
 {v:'v0.173',d:'2026-12-12',l:['実戦1〜4 がだんだん難しくなる並びに（★1・★2・★2・★3）。1-6 の盤面のままでは勝てない強さに','実戦2 の直し方を、見本の丸ごと入れかえではなく自分の盤面に1〜2手の直しに','実戦1 に「運のある面」の一言','2-1 のターゲットの決め方をボタン3つに。戦闘中は狙っている敵に「▼ ターゲット」の札','自分の機体に「◯ 自分」の札。別のチップを選ぶと右の欄が上に戻るように']},
@@ -36426,6 +36427,7 @@ if(typeof DF173==='undefined'||!DF173.on)DU174.on=false;
   DU174.store=function(){return ST;};
   function enc(p){try{return R.encode(p);}catch(e){return null;}}
   function start(){try{var sy=st.story;if(sy&&sy.done&&sy.done['1-6']&&sy.boards&&sy.boards['1-6']){var q=safeDecode(sy.boards['1-6']);if(q&&Array.isArray(q.cells)&&q.cells.some(Boolean)){delete q.pos;delete q.name;return q;}}}catch(e){}
+    try{if(typeof BL176!=='undefined'&&BL176.on&&BL176.ans){var a=BL176.ans();if(a)return a;}}catch(e){}/* v0.176：1-6 をクリアしていなければ 1-6 の答えから（7zzzzzzz_bl176.js） */
     try{var h=ST.home&&ST.home.tm&&ST.home.tm[0]&&ST.home.b[ST.home.tm[0]];var p=h?safeDecode(h):hgP(st.tm[0]);if(p){p=clone(p);delete p.name;return p;}}catch(e){}return R.normalize(clone(R.DEFAULT));}
   DU174.start=start;
   // その実戦の盤面（いま選んでいる実戦なら出る機体の盤面。ほかは覚えている盤面か、はじめの盤面）
@@ -36932,6 +36934,128 @@ if(typeof DU174==='undefined'||!DU174.on)LK175.on=false;
     '#rsub{white-space:pre-line}';
   document.head.appendChild(cs);
   try{if($('duel'))renderDuel();if(typeof renderEdit==='function')renderEdit();}catch(e){}
+})();
+
+/* ---- v0.176 作業（team/v176a・ブラインド8回目 v0.175 楽しさ 4/5 の直し）。つまみ BL176・URL ?bl176=0 で off（＝v0.175 と同じ） ----
+ *  元のファイルは変えず、外から包む（7zzzzzz_lk175.js より後に読ませるため 7zzzzzzz_ の名前）。入口は 7zzzzz_du174.js の start() に1行だけ。
+ *  確かめ：node tools/ui_bl176.js
+ *  1 セーブがない（1-6 をクリアしていない）人が実戦を開くと、実戦の盤面が「いまの機体の盤面（はじめの7チップ）」になり、
+ *    一言ガイドの表（接近・回避）が使えず、直し方が「見本」だけになっていた。しかも結果画面（v0.127 の古い一言＝3対3 の見本）と
+ *    直す画面の黄色い札（v0.174 の奥の手＝アンヴィル）で違う見本を言っていた
+ *    → 1-6 をクリアしていなければ、実戦の盤面は 1-6 の答え（R.storyAnswer('1-6')）から始める（DU174 の start() の入口）。
+ *      すると結果画面・黄色い札・カードが同じ一言（接近の歩く 前→後ろ など）を言い、一言ガイドの直しで勝てる道が出る。
+ *      カードと直す画面に「1章をまだ遊んでいないので 1-6 の答えの盤面から。1章を遊ぶと自分の盤面で挑めます」
+ *      前に開いて、まだ直していない実戦の盤面（はじめの盤面のまま）は、はじめの盤面が変わったら（1-6 を遊んだ・この版で答えから始める）入れ直す
+ *  2 奥の手の見本が強すぎる（実戦4 のアンヴィル 100％・9.5秒・ほぼ無傷）→ 見本の機体で出たとき（出る機体が全部その機体）だけ、相手が受ける弾のダメージ（arm.d）を別の値に（rule.smp176）。
+ *    見本の勝率を 60〜75％（一言ガイドどおりより少し上）に。実戦2 の見本（アンヴィル）は 50％ と一言どおり（82％）より弱かったので上げる。
+ *    実戦1 は見本なし（一言だけ）。数字は下の SMP（200戦・画面と同じ duelBegin・種 ((i+1)×2654435761) mod 1e9）
+ *  3 挑戦状を受ける窓のおすすめ3チームの説明が3つとも「チップを組んだことがない人向け（…）」で同じ → チームごとの戦い方の一言に
+ *    （手順は3チームとも同じ 1-6 の答え。違いは機体：黄＝身軽・マシンガン／白＝装甲が厚く倒れにくい（おすすめの手順は3チームとも格闘のチップなし）／紫＝歩くのは遅いが長距離キャノンが重い）。
+ *    1対1 の挑戦状は先頭の1機で出るので、その1機の一言。1章を遊んだ人は「手順は1章と同じ」、遊んでいない人は「よける・撃つ・近づく の手順入り」
+ *  4 返された挑戦状を受ける窓の「ストーリーの盤面（フィンチ1号・1-6）」と「自分のチーム（フィンチ1号）」の違いが分からない
+ *    → 中身（機体と盤面）が同じなら1つにまとめる（ストーリーの盤面を残し「自分のチームと同じ盤面」）。違うなら自分のチームに違いを一言
+ *    カードの絵が「カードを描いています…」のまま：FB170 の見張りは、写真なしのカードを描き直し始めたら止まり、描き直しが返ってこないとずっと札のまま
+ *    → 見張りをもう1つ（FB170.wait×2＋0.5秒で、まだなら「カードの絵は省きました（対戦はできます）」。あとで絵ができれば差しかわる）
+ *  5 1-4 の 2/6（読むだけの段）で、指（👆）が「わかった ▶」の光の輪に重なる → 指はボタンの光の輪の下（間をあける）に。
+ *    数字を打つ段（1-2 の距離など）は、光っている数字の欄そのものを目立たせる（黄色の地・太字・大きめ。案内中だけ）
+ * ---- */
+var BL176={on:!/[?&]bl176=0(&|$)/.test(typeof location!=='undefined'?location.search||'':''),
+  /* 見本の機体（b）で出たとき、相手が受ける弾のダメージの倍率（d・arm.d と同じ）か、受けるダメージ全部の倍率（k・格闘も。白の見本は格闘で戦うので k）。ふだんの arm.d：実戦2 1・実戦3 1.05・実戦4 1.8 */
+  SMP:{D3:{b:'art',d:0.7},D4:{b:'brawl',k:0.86},D9:{b:'art',d:0.78}},
+  wait2:500,gapOk:14,n:{ans:0,reseed:0,smp:0,rec:0,merge:0,diff:0,card:0,ok:0}};
+if(typeof ED_FRIEND==='undefined'||!ED_FRIEND)BL176.on=false;
+(function(){if(!BL176.on||typeof R==='undefined')return;
+  function duel(id){return (R.DUELS||[]).filter(function(x){return x.id===id;})[0];}
+  function cl(o){return JSON.parse(JSON.stringify(o));}
+  function ch1(){try{var sy=st.story;return !!(sy&&sy.done&&sy.done['1-6']&&sy.boards&&sy.boards['1-6']);}catch(e){return false;}}
+  BL176.ch1=ch1;
+
+  var EN={
+    '1章をまだ遊んでいないので 1-6 の答えの盤面から。1章を遊ぶと自分の盤面で挑めます':'Chapter 1 not played yet, so this starts from the 1-6 answer board. Play Chapter 1 to use your own board',
+    '（手順は1章と同じ）':' (same routine as Chapter 1)','（よける・撃つ・近づく の手順入り）':' (comes with a dodge, shoot, approach routine)',
+    '黄2機のマシンガンで数多く撃ち、紫が長距離キャノンで遠くから当てる':'Two Yellows spray machine-gun fire while Purple hits from afar with its long cannon',
+    '白2機は装甲が厚く、撃たれても倒れにくい。前に出てキャノンで押しこむ':'Two Whites have thick armor and are hard to bring down. They push forward with cannons',
+    '紫が先頭で長距離キャノンを撃ち、黄2機は身軽によけて粘る':'Purple leads with its long cannon while two nimble Yellows dodge and hold on',
+    '黄（フィンチ）で出る：身軽で、マシンガンを数多く撃つ':'Fights with Yellow (Finch): nimble, sprays machine-gun fire',
+    '白（ハウラー）で出る：装甲が厚く、撃たれても倒れにくい':'Fights with White (Howler): thick armor, hard to bring down',
+    '紫（アンヴィル）で出る：歩くのは遅いが、長距離キャノンが重い':'Fights with Purple (Anvil): slow on foot, but its long cannon hits hard',
+    'いまの機体の盤面で戦う（自分のチームと同じ盤面）':'Fight with the current unit\'s board (same as your team)',
+    '保存しているチーム。ストーリーの盤面とちがう所：{d}':'Your saved team. Differs from the story board: {d}',
+    'ストーリー（{s}）で組んだ盤面で戦う':'Fight with the board you built in the story ({s})','機体 {n}機':'{n} units','カードの絵は省きました（対戦はできます）':'Card art skipped (you can still fight)'};
+  try{if(typeof LT!=='undefined'&&LT.en)for(var k in EN)if(!Object.prototype.hasOwnProperty.call(LT.en,k))LT.en[k]=EN[k];if(typeof LTS!=='undefined')LTS=null;}catch(e){}
+
+  /* ---- 1：1-6 をクリアしていなければ、実戦の盤面は 1-6 の答えから ---- */
+  function ans(){try{if(ch1())return null;var p=clone(R.storyAnswer('1-6'));delete p.pos;delete p.name;BL176.n.ans++;return p;}catch(e){return null;}}
+  BL176.ans=ans;/* 7zzzzz_du174.js の start() から呼ぶ */
+  var DU=typeof DU174!=='undefined'&&DU174.on;
+  function enc(p){try{return R.encode(p);}catch(e){return null;}}
+  // まだ直していない（はじめの盤面のまま）実戦の盤面は、はじめの盤面が変わったら入れ直す
+  function reseed(){if(!DU)return;try{var S=DU174.store(),s0=enc(DU174.start());if(!S||!S.d||!s0)return;var ch=0;
+      Object.keys(S.d).forEach(function(id){var x=S.d[id];if(!x||S.act===id||!x.c||x.c!==x.s||x.s===s0)return;delete S.d[id];ch=1;BL176.n.reseed++;});
+      if(ch)localStorage.setItem(DU174.key,JSON.stringify(S));}catch(e){}}
+  BL176.reseed=reseed;
+  if(DU){reseed();
+    if(typeof duelPick==='function'){var dp0=duelPick;duelPick=function(){reseed();return dp0.apply(this,arguments);};}
+    if(typeof duelStart==='function'){var ds0=duelStart;duelStart=function(){reseed();return ds0.apply(this,arguments);};}
+    if(typeof duelBegin==='function'){var db0=duelBegin;duelBegin=function(){reseed();return db0.apply(this,arguments);};}}
+  function noCh1Line(){return L('1章をまだ遊んでいないので 1-6 の答えの盤面から。1章を遊ぶと自分の盤面で挑めます');}
+  if(DU&&typeof renderDuel==='function'){var rd0=renderDuel;renderDuel=function(){var r=rd0.apply(this,arguments);try{var on=!ch1();
+      [].forEach.call(document.querySelectorAll('#duel .duelb'),function(x){var s=x.querySelector('.du174own'),b=x.querySelector('.bl176n');if(!s)return;
+        if(on&&!b){b=el('span','bl176n',noCh1Line());s.parentNode.insertBefore(b,s.nextSibling);}else if(!on&&b)b.remove();});}catch(e){}return r;};}
+  if(DU&&typeof tw128Box==='function'){var bx0=tw128Box;tw128Box=function(){var r=bx0.apply(this,arguments);try{var b=$('tw128hint'),d=duelOn(),s=b&&b.querySelector('.bl176n');
+      if(b&&d&&typeof TRIAL_DUELS!=='undefined'&&TRIAL_DUELS.indexOf(d.id)>=0&&!ch1()){if(!s)b.appendChild(el('small','bl176n',noCh1Line()));}else if(s)s.remove();}catch(e){}return r;};}
+
+  /* ---- 2：見本の機体で出たときの相手の固さ ---- */
+  try{Object.keys(BL176.SMP).forEach(function(id){var d=duel(id);if(!d)return;var r=cl(d.rule||{});r.smp176=cl(BL176.SMP[id]);d.rule=r;});}catch(e){}
+  if(typeof R.create==='function'){var cr0=R.create;R.create=function(a,b,seed,field,rule){var s=cr0.apply(this,arguments);
+    try{var m=rule&&rule.smp176;if(m&&Array.isArray(a)&&a.length&&a.every(function(p){return R.bodyOf(p)===m.b;})){
+        s.bots.forEach(function(x){if(x.tm!==1)return;if(m.d!=null)x.arm={d:m.d,v:x.arm?x.arm.v:1};
+          if(m.k!=null&&x.N){var q=Object.create(x.N);q._k=x.N._k*m.k;x.N=q;}});s.smp176=1;BL176.n.smp++;}}catch(e){}return s;};}
+
+  /* ---- 3・4：挑戦状を受ける窓 ---- */
+  var TD={shoot:'黄2機のマシンガンで数多く撃ち、紫が長距離キャノンで遠くから当てる',rush:'白2機は装甲が厚く、撃たれても倒れにくい。前に出てキャノンで押しこむ',
+    guard:'紫が先頭で長距離キャノンを撃ち、黄2機は身軽によけて粘る'};
+  var ONE={base:'黄（フィンチ）で出る：身軽で、マシンガンを数多く撃つ',brawl:'白（ハウラー）で出る：装甲が厚く、撃たれても倒れにくい',art:'紫（アンヴィル）で出る：歩くのは遅いが、長距離キャノンが重い'};
+  function same(p,q){if(!p||!q||R.bodyOf(p)!==R.bodyOf(q))return false;return JSON.stringify(p.cells||[])===JSON.stringify(q.cells||[]);}
+  if(typeof CH158!=='undefined'&&typeof CH158.opts==='function'){var op0=CH158.opts;CH158.opts=function(){var o=op0.apply(this,arguments);try{
+      var n=CH158.cur&&CH158.cur.team?CH158.cur.team.length:3,easy=/チップを組んだことがない人向け（/.test(o.filter(function(x){return x&&x.rec;}).map(function(x){return x.d;}).join(''));
+      var sfx=ch1()?L('（手順は1章と同じ）'):L('（よける・撃つ・近づく の手順入り）');
+      if(easy)o.forEach(function(x){if(!x||!x.rec||!TD[x.id])return;var t=n===1&&x.team&&x.team[0]?ONE[R.bodyOf(x.team[0])]:TD[x.id];if(!t)return;x.d=L(t)+sfx;BL176.n.rec++;});
+      // ストーリーの盤面と自分のチーム
+      var sb=o.filter(function(x){return x&&x.id==='cf169s';})[0],ow=o.filter(function(x){return x&&x.id==='own';})[0];
+      if(sb&&ow&&sb.team&&ow.team&&sb.team[0]){var a=sb.team[0],k=Math.min(n,ow.team.length),use=ow.team.slice(0,k);
+        if(use.length&&use.every(function(p){return same(p,a);})){o=o.filter(function(x){return x!==ow;});sb.d=L('いまの機体の盤面で戦う（自分のチームと同じ盤面）');BL176.n.merge++;
+          if(CH158.pick==='own')CH158.pick='cf169s';}
+        else{var df=[];use.forEach(function(p){if(df.length)return;var d0=typeof DU174!=='undefined'&&DU174.diffs?DU174.diffs(p,a):[];if(d0.length)df=d0.slice(0,2);});
+          if(!df.length&&ow.team.length!==1)df=[L('機体 {n}機',{n:ow.team.length})];
+          if(df.length){ow.d=L('保存しているチーム。ストーリーの盤面とちがう所：{d}',{d:df.join('・')});sb.d=L('ストーリー（{s}）で組んだ盤面で戦う',{s:sb.sid||'1-6'});BL176.n.diff++;}}}
+    }catch(e){}return o;};}
+  // カードの絵：見張りの続き
+  if(typeof tcRedraw==='function'&&typeof FB170!=='undefined'&&FB170.on){var tr0=tcRedraw;tcRedraw=function(r,img){var p=tr0.apply(this,arguments);
+    try{if(img&&img.id==='ch158img'){BL176.n.card++;var t0=Date.now();(function tick(){var w=img.parentNode;if(!img.isConnected||!w||!w.classList.contains('fb170card'))return;
+        if(w.classList.contains('ok')||w.classList.contains('ng'))return;
+        if(img.dataset.ready==='1'&&img.complete&&img.naturalWidth>0){w.classList.add('ok');BL176.n.ok++;return;}
+        if(Date.now()-t0>(FB170.wait||2500)*2+BL176.wait2){w.classList.add('ng','bl176ng');var s=w.querySelector('#fb170ph small');if(s)s.textContent=L('カードの絵は省きました（対戦はできます）');
+          img.addEventListener('load',function(){if(img.naturalWidth>0)w.classList.remove('ng');w.classList.add('ok');});return;}
+        setTimeout(tick,200);})();}}catch(e){}return p;};}
+
+  /* ---- 5：指と「わかった ▶」・数字の欄 ---- */
+  function okBtn(t){return !!t&&(t.id==='g129ok'||(t.tagName==='BUTTON'&&!!t.closest&&!!t.closest('#gnext')));}
+  function below(t){var a=$('garrow');if(!a||a.className==='hide'||!t||!t.isConnected)return;var r=bRect(t);if(!(r.width>0))return;
+    var y=Math.round(Math.min(vH()-34,r.bottom+BL176.gapOk));if(Math.abs((parseFloat(a.style.top)||0)-y)>1)a.style.top=y+'px';a.classList.add('bl176a');}
+  BL176.below=below;
+  setTimeout(function(){if(typeof guideArrow!=='function')return;var a0=guideArrow;guideArrow=function(t){var r=a0.apply(this,arguments);try{var a=$('garrow');if(a)a.classList.remove('bl176a');if(okBtn(t))below(t);}catch(e){}return r;};},0);
+  // ほかの見張り（G148 の 0.4秒ごと）が置き直しても、ボタンの下に
+  setInterval(function(){try{var ok=$('g129ok'),a=$('garrow');if(!ok||!a||a.className==='hide'||!ok.offsetParent)return;var r=ok.getBoundingClientRect(),q=a.getBoundingClientRect();
+    if(Math.abs(q.left+q.width/2-(r.left+r.width/2))<30&&q.top<r.bottom+BL176.gapOk-2&&q.bottom>r.top)below(ok);}catch(e){}},250);
+
+  var cs=document.createElement('style');cs.id='bl176css';cs.textContent=[
+    '.duelb .bl176n{display:block;margin-top:3px;font-size:11px;line-height:1.4;color:#ffd27a}',
+    '#tw128hint small.bl176n{display:block;margin-top:3px;color:#ffd27a}',
+    '#chiped input[type=number].ghl,#chiped input.ghl{background:#3a3112!important;color:#ffe066!important;font-weight:700!important;font-size:17px!important;border:2px solid var(--guide)!important}',
+    'body.gd138off #chiped input.ghl{background:inherit!important;color:inherit!important;font-weight:inherit!important;font-size:inherit!important}'].join('\n');
+  document.head.appendChild(cs);
+  try{if($('duel')&&typeof renderDuel==='function')renderDuel();}catch(e){}
 })();
 })();
 </script>
