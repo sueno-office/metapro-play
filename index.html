@@ -1945,7 +1945,7 @@ body.pc:not(.pgall).pg-robo #motions{display:grid;grid-template-columns:repeat(6
 <div id="shell">
 <aside id="side" aria-label="メニュー" data-l-aria>
   <div class="brand"><button id="navtog" data-nav="toggle" title="メニューを開く・たたむ" data-l-title aria-label="メニューを開く・たたむ" data-l-aria aria-expanded="true"><i></i><i></i><i></i></button>
-    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.179（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
+    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.180（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
   <nav id="pages" aria-label="ページ" data-l-aria>
     <button data-nav="story" id="nav-story" class="stog" title="ストーリー中と自由に組むを切りかえる" data-l-title><i data-ni="story"></i><span>ストーリー</span></button>
     <button data-pg="story" id="nav-stlist" class="sub" title="ストーリーの面の一覧：面を選んで始める" data-l-title><i data-ni="list"></i><span data-l>面を選ぶ</span></button>
@@ -21972,6 +21972,7 @@ function rescueSkip(id){var sy=st.story,i=storyIdx(id),s=R.storyStage(id),nx=R.S
  *   いちばん上の版が、画面の上の版の表示（page.html の「試作 vX」）と同じになるようにする（build.js が確かめる）
  * 見た版は端末に保存（localStorage の robo_seen_ver）。自動のテスト（Playwright など navigator.webdriver のとき）は自動で出さない（ほかの画面の確かめのじゃまをしないため） */
 var CHANGES=[
+{v:'v0.180',d:'2026-12-12',l:['英語の画面で、面の説明・目標・章の説明・星の条件・結果の窓・章クリア・実績を英語に（会話と案内の文は日本語のまま）','実績名は Ch.1 にそろえた','「チップ配置に戻る ▶」が音・設定のボタンに重ならないように','右上の「前回の相手」・実績の見出しが切れたり、ボタンの下にもぐったりしないように','タイトルを閉じたクリックが、うしろの盤面に届かないように']},
 {v:'v0.179',d:'2026-12-12',l:['英語の画面で、章4つ・ステージ24面の名前を英語に（例：Ch.1 First Job、1-3 Too Far? Walk!）','白の機体の英語名を Hauler にそろえた']},
 {v:'v0.178',d:'2026-12-12',l:['ストーリーをまだ始めていない人のタイトルは「ストーリーをはじめる」に','ストーリー中の挑戦状の画面の説明を1行に（くわしくは開いて読める）','2-2 ではパレットの判断チップと動作命令の2つの分類を開いたままに。分類は押した所だけ開け閉め','実戦2 を少し難しく（一言どおり 86→78%、★2）']},
 {v:'v0.177',d:'2026-12-12',l:['ページを開き直しても、最後に負けたときの直し方と「直す所を見る」が戻るように','実戦の直す画面と自由に組むの画面で、どの盤面を直しているかが分かるように。「前回の相手で試す」は直前の実戦の相手で練習','1章をクリアした人には、開き直したあとでもキットの手紙が届くように','試合中の Enter で画面が止まらないように。挑戦状のおすすめは並びを固定し、1対1 なら1機の絵','つながらない所にチップを置いたら一言、Delete で消せるように']},
@@ -37511,6 +37512,426 @@ var EN179={on:!/[?&]en179=0(&|$)/.test(typeof location!=='undefined'?location.se
   function css(){if(document.getElementById('en179css'))return;var c=document.createElement('style');c.id='en179css';
     c.textContent='body.lang-en #stpop .sp1{flex-wrap:wrap;row-gap:2px}body.lang-en #stpop .sp1 b{flex:1 1 auto;min-width:0}';document.head.appendChild(c);}
   function start(){fixTables();ensure();css();watch();watchNm();hookLang();}
+  if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else setTimeout(start,0);}
+})();
+
+/* ---- v0.180 作業（team/v180b）画面の重なりの小さな直し：つまみ OV180・URL ?ov180=0 で off（＝v0.179 と同じ） ----
+ *  元のファイルは変えず、外から包む（7zzzzzzzzzz_en179.js より後に読ませるため 7zzzzzzzzzzy_ の名前）。PC の画面だけ（スマホは今までどおり）。確かめ：node tools/ui_ov180.js
+ *  1 ストーリー中の対戦・面を選ぶなどのページの「チップ配置に戻る ▶」（#gnext.gaway）が、右上の 🔊⚙⛶？（#topic）に重なっていた
+ *    原因：札は left:600px に決め打ち。並び（#topic）は右の始めるボタンの幅で左右に動くので、対戦のページでは並びが札の上に来た
+ *    → 札は並びのすぐ左（すき間 OV180.GAP）に置く。左の見出しの文字にかかるときは、並びの下の段に回す
+ *  2 右上の「前回の相手：…」（#gosub）が 74px で切れて「Last oppon…」「前回の相手…」しか読めなかった（英語・ステージ選びの画面など）
+ *    → となりのボタンが「▶ 前回の相手で試す」なので、札の「前回の相手：」は省いて相手だけを、小さめの字で2行まで（幅 OV180.SUBW）。全文は title（マウスを置くと出る）
+ *  3 タイトルのボタンをダブルクリックすると、2回目のクリックがうしろの盤面に届いて空きマスが選ばれた（ブラインド9回目 s53_2）
+ *    → タイトルの中のクリックでタイトルが閉じたあと OV180.GUARD ミリ秒は、画面のクリック（押す・離す・クリック・ダブルクリック）を止める（プログラム・キーで閉じたときは止めない）
+ *  4 面を選ぶページの右の見出し「実績 1 / 5 個」（英語 Achievements 0 / 5）が、右上の並びの下にもぐっていた
+ *    → 上の帯（#topic・#gobar）にかかる見出しの段（.sec）は、帯の下まで下げる（かからない広い画面では今までどおり）
+ *  5 保存・共有のページ（1280）で、見出しの段の機体の札（#pgw）が「フ」だけに細く切れて並びの下にもぐっていた（となりに同じ機体の選び札がある）→ 細く切れるときだけ隠す
+ * ---- */
+var OV180={on:!/[?&]ov180=0(&|$)/.test(typeof location!=='undefined'?location.search||'':''),
+  GAP:12,SUBW:132,GUARD:500,PGW:80,n:{ga:0,gaLow:0,sub:0,guard:0,sec:0}};
+(function(){if(!OV180.on||typeof document==='undefined')return;
+  function pc(){try{return typeof isPc==='function'?isPc():document.body.classList.contains('pc');}catch(e){return false;}}
+  function vis(e){if(!e)return null;var r=e.getBoundingClientRect();if(r.width<1||r.height<1)return null;var cs=getComputedStyle(e);if(cs.display==='none'||cs.visibility==='hidden')return null;return r;}
+  function hit(a,b,m){m=m||0;return a&&b&&a.left<b.right+m&&b.left<a.right+m&&a.top<b.bottom+m&&b.top<a.bottom+m;}
+  var css=document.createElement('style');css.id='ov180css';document.head.appendChild(css);
+  var dyn=document.createElement('style');dyn.id='ov180dyn';document.head.appendChild(dyn);
+  css.textContent=[
+    /* 2：前回の相手は2行まで・小さめの字 */
+    'body.pc.ov180 #gobar #gosub{max-width:'+OV180.SUBW+'px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25;font-size:11px;height:auto;text-align:right;word-break:normal;overflow-wrap:anywhere}',
+    'body.pc.ov180 #gobar #gosub.stoff{display:none}',
+    /* 4：見出しを帯の下へ（量は ov180dyn の --ov180sec） */
+    'body.pc.ov180.ov180pgw #ehead .pgw{display:none!important}',
+    'body.pc.ov180 .ov180sec{margin-top:var(--ov180sec,0px)!important}'
+  ].join('\n');
+  document.body.classList.add('ov180');
+
+  /* ---- 1：「チップ配置に戻る ▶」を並びの左へ ---- */
+  /* その四角に、文字・ボタンなど（中身）があるか。点を並べて一番上の物を調べる（#gnext は隠して） */
+  function solid(e,px,py){if(!e||e===document.body||e===document.documentElement)return false;if(e.closest&&e.closest('#gnext'))return false;
+    if(/^(BUTTON|INPUT|SELECT|TEXTAREA|CANVAS|IMG|svg|SVG|path|A)$/.test(e.tagName)||(e.closest&&e.closest('button,a,select,input,textarea')))return true;
+    /* 文字は、その点が文字の上にあるときだけ（見出しの行の空いた所は置いてよい） */
+    for(var n=e.firstChild;n;n=n.nextSibling)if(n.nodeType===3&&n.nodeValue.trim()){var rg=document.createRange();rg.selectNodeContents(n);var rs=rg.getClientRects();
+      for(var i=0;i<rs.length;i++){var q=rs[i];if(px>=q.left-4&&px<=q.right+4&&py>=q.top-2&&py<=q.bottom+2)return true;}}
+    return false;}
+  function free(r){var m=3;for(var y=0;y<3;y++)for(var x=0;x<6;x++){var px=r.left+m+(r.right-r.left-2*m)*x/5,py=r.top+m+(r.bottom-r.top-2*m)*y/2;
+      if(px<0||py<0||px>=innerWidth||py>=innerHeight){OV180.why='out';return false;}var h=document.elementFromPoint(px,py);if(solid(h,px,py)){OV180.why=h.tagName+'#'+h.id+'.'+h.className;return false;}}return true;}
+  OV180.free=free;
+  var last='';
+  function place(){try{var g=$('gnext'),tp=$('topic');
+      if(!pc()||!g||!g.classList.contains('gaway')||g.className.indexOf('hide')>=0){if(last){last='';dyn.textContent=secRule;}return;}
+      var tr=vis(tp);if(!tr)return;var b=document.body,br=b.getBoundingClientRect(),sc=br.width/(b.offsetWidth||br.width)||1;
+      var gw=g.offsetWidth,gh=g.offsetHeight;if(!gw)return;
+      /* 置ける場所の候補：① 並びのすぐ左（同じ段）② 並びの下（右をそろえる）③ 画面の下のまん中。文字・ボタンにかからない最初の場所 */
+      var C=[[Math.round((tr.left-br.left)/sc-OV180.GAP-gw),Math.round((tr.top-br.top)/sc+((tr.height/sc)-gh)/2)],
+        [Math.round((tr.right-br.left)/sc-gw),Math.round((tr.bottom-br.top)/sc+6)]];
+      var ap=vis($('app'))||br;C.push([Math.round(((ap.left+ap.right)/2-br.left)/sc-gw/2),Math.round((ap.bottom-br.top)/sc-gh-14)]);
+      var pick=null,old=g.style.visibility;g.style.visibility='hidden';
+      try{for(var i=0;i<C.length&&pick==null;i++){var c=C[i];if(c[0]<0)continue;if(free({left:br.left+c[0]*sc,top:br.top+c[1]*sc,right:br.left+(c[0]+gw)*sc,bottom:br.top+(c[1]+gh)*sc}))pick=i;}}finally{g.style.visibility=old;}
+      if(pick==null)pick=0;var left=C[pick][0],top=C[pick][1];if(pick)OV180.n.gaLow++;OV180.lastPick=pick;
+      var k=left+','+top;if(k!==last){last=k;OV180.n.ga++;}
+      dyn.textContent=secRule+'\nbody.pc.ov180 #gnext.gaway{left:'+left+'px!important;top:'+top+'px!important;translate:none!important}';}catch(e){}}
+  OV180.place=place;
+
+  /* ---- 4：上の帯にもぐる見出しの段を下げる ---- */
+  var secRule='';
+  function secFix(){try{var tp=$('topic'),gb=$('gobar'),app=$('app');if(!app)return;
+      [].forEach.call(app.querySelectorAll('.ov180sec'),function(s){s.classList.remove('ov180sec');});
+      var tr=vis(tp),gr=vis(gb);if(!pc()||!tr){secRule='';return;}
+      var bar={left:Math.min(tr.left,gr?gr.left:1e9),right:Math.max(tr.right,gr?gr.right:0),top:Math.min(tr.top,gr?gr.top:1e9),bottom:Math.max(tr.bottom,gr?gr.bottom:0)};
+      var b=document.body,br=b.getBoundingClientRect(),sc=br.width/(b.offsetWidth||br.width)||1,need=0;
+      [].forEach.call(app.querySelectorAll('.sec>h2'),function(h){var r=vis(h);if(!r||r.top>bar.bottom)return;var rg=document.createRange();rg.selectNodeContents(h);var t=rg.getBoundingClientRect();
+        if(!t.width||!hit(t,bar,2))return;var s=h.parentElement;s.classList.add('ov180sec');need=Math.max(need,Math.ceil((bar.bottom-t.top)/sc)+6);OV180.n.sec++;});
+      /* いま付いている分を引いて、帯の下にちょうど来る量に */
+      var cur=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ov180sec'))||0;
+      secRule=need?':root{--ov180sec:'+(cur+need)+'px}':(app.querySelector('.ov180sec')?':root{--ov180sec:'+cur+'px}':'');}catch(e){}}
+  OV180.secFix=secFix;
+
+  var q=0;function soon(){if(q)return;q=requestAnimationFrame(function(){q=0;
+      /* 見出しは一度もとに戻して測る（広げた画面で元に戻るように） */
+      dyn.textContent='';pgwFix();secFix();dyn.textContent=secRule;place();});}
+  /* 5：保存・共有のページの見出しの段で、機体の札（.pgw）が並びに押されて「フ」だけになっていた（となりに同じ機体の選び札がある）→ 細く切れるときだけ隠す */
+  function pgwFix(){try{var b=document.body;b.classList.remove('ov180pgw');var w=$('pgw');if(!pc()||!w)return;var r=vis(w);if(!r)return;
+      var sc=b.getBoundingClientRect().width/(b.offsetWidth||1)||1;if(r.width/sc<OV180.PGW&&w.scrollWidth>w.clientWidth+2){b.classList.add('ov180pgw');OV180.n.pgw=(OV180.n.pgw||0)+1;}}catch(e){}}
+  OV180.pgwFix=pgwFix;
+  OV180.soon=soon;
+  if(typeof setPage==='function'){var sp0=setPage;setPage=function(){var r=sp0.apply(this,arguments);soon();setTimeout(soon,120);return r;};}
+  window.addEventListener('resize',soon);
+  function obs(){var g=$('gnext');if(g&&!g.ov180){g.ov180=1;new MutationObserver(soon).observe(g,{attributes:true,attributeFilter:['class'],childList:true});}
+    if(typeof ResizeObserver==='function')['topic','gobar','gnext','ehead'].forEach(function(id){var e=$(id);if(e&&!e.ov180r){e.ov180r=1;new ResizeObserver(soon).observe(e);}});}
+  var bo=new MutationObserver(function(){obs();});bo.observe(document.body,{childList:true});
+  obs();setTimeout(function(){obs();soon();},0);setTimeout(soon,400);
+
+  /* ---- 2：「前回の相手：」を省いて相手だけ ---- */
+  function subFix(){try{var s=$('gosub');if(!s)return;var t=s.textContent||'',p=typeof L==='function'?L('前回の相手：'):'前回の相手：';
+      var pp=[p,'前回の相手：','Last opponent: '];for(var i=0;i<pp.length;i++){var x=pp[i];if(x&&t.indexOf(x)===0&&t.length>x.length){var rest=t.slice(x.length).trim();s.title=t;s.textContent=rest;OV180.n.sub++;return;}}
+      if(t&&s.title!==t&&!(s.title&&s.title.slice(-t.length)===t))s.title=t;}catch(e){}}
+  OV180.subFix=subFix;
+  function subObs(){var s=$('gosub');if(!s||s.ov180)return;s.ov180=1;new MutationObserver(subFix).observe(s,{childList:true,characterData:true,subtree:true});subFix();}
+  subObs();setTimeout(subObs,0);
+
+  /* ---- 3：タイトルを閉じたクリックを、うしろの画面に届かせない ---- */
+  var inClick=false,until=0,held=0;/* inClick：いまタイトルの中のクリックを配っている途中（その中でタイトルが閉じたときだけ止める。プログラムから閉じたときは止めない） */
+  document.addEventListener('click',function(e){var t=$('ttl');if(t&&e.target&&t.contains(e.target)&&typeof TTL!=='undefined'&&TTL.on){inClick=true;setTimeout(function(){inClick=false;},0);}},true);
+  if(typeof titleOpen==='function'){var to0=titleOpen;titleOpen=function(on){var was=typeof TTL!=='undefined'&&TTL.on;var r=to0.apply(this,arguments);
+      if(!on&&was&&inClick){until=Date.now()+OV180.GUARD;}return r;};}
+  function block(e){if(typeof TTL!=='undefined'&&TTL.on)return;var now=Date.now(),dn=e.type==='pointerdown'||e.type==='mousedown'||e.type==='touchstart';
+    if(dn){if(now<until)held=now+1200;else if(e.type==='pointerdown')held=0;}/* 止めた「押す」の続き（離す・クリック・ダブルクリック）も止める。次に押すまで（長くても 1.2 秒） */
+    if(now>=until&&!(held&&now<held))return;
+    var t=$('ttl');if(t&&e.target&&t.contains(e.target))return;
+    e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();OV180.n.guard++;}
+  ['pointerdown','mousedown','touchstart','pointerup','mouseup','touchend','click','dblclick'].forEach(function(k){window.addEventListener(k,block,{capture:true,passive:false});});
+  OV180.guardOn=function(){var n=Date.now();return n<until||!!(held&&n<held);};
+  window.__ov180=OV180;
+})();
+
+/* ---- v0.180 作業（team/v180a）英語の画面：面・章の名前のまわりの文（面の種類・相手・めあて・章の説明・星の条件・結果の窓・章クリアの窓・実績など）：つまみ EN180・URL ?en180=0 で off（＝v0.179 と同じ） ----
+ * 背景：v0.179（7zzzzzzzzzz_en179.js）で面と章の名前は英語になったが、まわりの文（「課題／相手：…」「目標：」「✓クリア」「クリア！」、結果の窓の文、カギかっこ「」など）は日本語のままだった。
+ * 会話（#talk・キャラクターのセリフ）は入れない（別の作業）。結果の窓の一言（勝ち・負けのセリフ）もセリフなので訳さない。
+ * 英語の書き方：短く平易に。機体・人物・陣営の名前は設定事典 DB_30.02 と訳の表（LT.en）にそろえる
+ *   （Finch・Anvil・Hauler・Dart・Buckler・Pruner／Leo・Gant・MUTE／Deeplode Mining Union・Whitedock Stevedores・Greenbelt Forestry・Community Hall Cup・Protocol Cup／Chick・Crab・Polar・Blank）。
+ *   チップの名前は LT.en（Shoot・Enemy position・Turn・Evade・Attack・Approach・Pick target・Find ally・I am Mech # など）にそろえる。飛びかかり（プロトコル）は Pounce。
+ * 作り：
+ *   ① 面の文の入れ物（R.storyText() の st[面] の kind・foe・foe1・fnote・goal・star1・losetip など、ch[章].note、star・star3・chipnote）を
+ *      「英語表示のときだけ英語を返す」形にする（getter。7zzzzzzzzzz_en179.js の名前と同じやり方）。日本語表示では今までどおり。
+ *      英語は「いまの日本語の文」→ 英語 の表（下の F）で引く。表にない文（あとで日本語が変わったなど）は日本語のまま。値を入れると日本語が変わる。
+ *   ② 訳語の表（LT.en）に足す：L('…') を通っているのに表になかった文（実績・章クリアの窓・結果の窓のボタンなど）。すでにある文は上書きしない。
+ *   ③ L() を通らない文（ステージ選び・上の帯の札と窓・結果の窓の「1-1「…」 クリア！」・★の行など）は、英語のときだけ画面の文字を置きかえる。
+ *      文字の節を行ごとに見て、表（T）とまるごと同じなら置きかえ、形（P：{a} の入る文）に合えば入る値も訳して置きかえる。title・aria-label も同じ。
+ *      会話（#talk）・入力欄は触らない。日本語に戻すと元に戻す。
+ *   ④ 上の帯の札の「目標：」（7m_blind157.js の goalFit）は日本語の「。」で短くしていたので、英語のときは「. 」で短くする。
+ * 元のファイルは変えない（このファイルを 7zzzzzzzzzz_en179.js より後に読ませるため 7zzzzzzzzzzz_ の名前）。確かめ：node tools/ui_en180.js
+ */
+var EN180={on:!/[?&]en180=0(&|$)/.test(typeof location!=='undefined'?location.search||'':''),n:{get:0,lt:0,dom:0}};
+(function(){
+  if(!EN180.on||typeof R==='undefined'||!R.STORY_TEXT||!R.STORY_TEXT.ja)return;
+  var en=function(){return typeof LANG!=='undefined'&&LANG!=='ja';};
+  /* ---- ① 面の文：日本語 → 英語（面の種類・相手・相手のようす・めあて・★1・負けたときの「つぎは」） ---- */
+  var F={
+    /* 種類（kind） */
+    '課題':'Training','練習試合':'Practice match','初の実戦':'First real match','港の仕事':'Harbor job','港の仕事・しめくくり':'Harbor job · Finale',
+    'プロトコル杯の前・練習試合':'Pre-Cup practice','町の小大会・決勝':'Community Hall Cup · Final','プロトコル杯・1対1の決勝':'Protocol Cup · 1v1 Final',
+    'プロトコル杯・初戦（2対2）':'Protocol Cup · Round 1 (2v2)','プロトコル杯・2回戦（2対2）':'Protocol Cup · Round 2 (2v2)','プロトコル杯・決勝（2対2）':'Protocol Cup · Final (2v2)',
+    '森の依頼（3対3）':'Greenbelt job (3v3)',
+    /* 相手（foe・foe1） */
+    '廃棄フィンチ（的）':'Scrapped Finch (target)','跳ねる的（廃棄フィンチ）':'Hopping target (scrapped Finch)','倉庫の見張り（白）':'Warehouse sentry (white)',
+    '訓練用の砲撃機（借り物）':'Training gunner (borrowed)','訓練用のアンヴィル（隣町の請負屋）':'Training Anvil (rival contractor)','アンヴィル（鉱山連合の砲撃機）':'Anvil (Deeplode gunner)',
+    '港の砲台2台（鉱山連合）':'2 harbor turrets (Deeplode)','アンヴィル（鉱山連合の砲撃機・増加装甲つき）':'Anvil (Deeplode gunner, extra armor)',
+    '装甲の見張りのフィンチ（鉱山連合）':'Armored sentry Finch (Deeplode)','坑道の見張りのフィンチ':'Tunnel sentry Finch','鉱山連合の砲台（アンヴィル）':'Deeplode turret (Anvil)',
+    '門番（鉱山連合の白いハウラー）':'Gatekeeper (Deeplode white Hauler)','据え撃ちの紫（大会の砲撃機）':'Planted purple (Cup gunner)','レオのダート（赤のミサイル機）':'Leo\'s Dart (red missile mech)',
+    '水色のバックラー（杯の決勝）':'Cyan Buckler (Cup final)','黄のよけ撃ち＋緑のプルーナー':'Yellow dodge-shooter + green Pruner','水色のバックラー＋黄のフィンチ':'Cyan Buckler + yellow Finch',
+    '名無しチーム（灰色の緑2機）':'Nameless team (2 gray greens)','ブランクの赤ダート3機':'3 red Blank Darts','営林の見回り（緑のプルーナー＋伐採機2機）':'Greenbelt patrol (green Pruner + 2 loggers)',
+    '見回り2機＋砲撃機':'2 patrol mechs + gunner','塗装のない機体（ブランク3機）':'Unpainted mechs (3 Blanks)','ブランク3機（左右から挟む）':'3 Blanks (pincer attack)',
+    'ブランクの混成3機（赤・水色・緑）':'3 mixed Blanks (red, cyan, green)',
+    '黄のよけ撃ち（相手の1機目）':'Yellow dodge-shooter (foe 1)','水色のバックラー（相手の1機目）':'Cyan Buckler (foe 1)','名無しの1機目（灰色の緑）':'Nameless #1 (gray green)',
+    /* 相手のようす（fnote） */
+    '動かない的。何もしない':'A still target. It does nothing.',
+    '左へ跳ねながら、こちらへ向き直る。撃たない':'Hops to the left and turns to face you. Does not shoot.',
+    'その場から歩かない。170 まで来た相手に飛びかかり、目の前なら殴る。弾はよく効く（訓練用の薄い装甲）':'Does not walk. Leaps at anyone within 170 and punches up close. Shots work well (thin training armor).',
+    '少し左前にいて、動かずに長距離キャノンを撃ってくる。倒せない':'Stands ahead to your left and fires its Long Cannon without moving. Can\'t be destroyed.',
+    '紫の砲撃機。横に歩いて、こちらの正面に回りこんでくる。正面に見えたら長距離キャノンを撃つ':'Purple gunner. Walks sideways to get in front of you, then fires its Long Cannon.',
+    '紫の砲撃機。遠くから長距離キャノンを撃ち、弾が来ると踏ん張って前のバリアで受ける。近づくと下がる。手順を書いたのは連合のベテラン':'Purple gunner. Fires its Long Cannon from afar and braces to block shots with its front barrier. Backs off when you close in. Written by a Deeplode veteran.',
+    '砲撃機。遠くから長距離キャノンを撃ち、弾が来ると踏ん張って前のバリアで受ける。近づくと下がる。手順を書いたのは連合のベテラン':'Gunner. Fires its Long Cannon from afar and braces to block shots with its front barrier. Backs off when you close in. Written by a Deeplode veteran.',
+    '動かない。奥の1台は前の戦いで壊れかけ（耐久40）だが、正面に見えたら長距離キャノンを撃つ。手前の1台は装甲が厚く（耐久100）、撃ってこない':'They don\'t move. The far one is badly damaged (HP 40) but fires its Long Cannon when you are in front. The near one has thick armor (HP 100) and doesn\'t shoot.',
+    '1-6 のアンヴィルが、増加装甲を貼って戻ってきた。遠くから長距離キャノンを撃ち、弾が来ると踏ん張る。近づくと下がる。弾がなかなか通らない':'The Anvil from 1-6 is back with extra armor. Fires its Long Cannon from afar and braces when shots come. Backs off when you close in. Shots barely get through.',
+    'まっすぐ近づいてきて、飛びかかって殴る。目の前でも殴る。撃たない。装甲が厚い':'Walks straight at you, leaps in and punches. Punches up close too. Does not shoot. Thick armor.',
+    '柱の奥から動かない。正面 250 以内に来た相手に、マシンガンを撃つ':'Stays behind the pillar. Fires its Machine Gun at anyone within 250 in front.',
+    '横に歩き続けながら長距離キャノンを撃つ。弾が来ると踏ん張って、前のバリアで受ける':'Keeps walking sideways while firing its Long Cannon. Braces to block shots with its front barrier.',
+    '鉱山の入口の持ち場（遠く）から動かない。250 より近づいた相手に飛びかかって殴る。撃たない':'Holds its post at the mine gate (far away). Leaps at and punches anyone closer than 250. Does not shoot.',
+    '持ち場から動かずに、長距離キャノンを撃つ。白（シロクマ）は寄って殴る機体':'Holds its spot and fires its Long Cannon. Your white Polar closes in and punches.',
+    '間をとって誘導ミサイルを撃つ。弾が4発たまると巨大ミサイル。弾は横ジャンプでよけ、目の前の敵は蹴る。会場は両はしに壁がある':'Keeps its distance and fires Homing Missiles. With 4 stored, it fires a Giant Missile. Side-jumps to dodge shots and kicks enemies up close. The arena has walls at both ends.',
+    '盾を前に向けて近づき、散弾を撃つ。3-1 で殴り合った相手':'Closes in with its shield forward and fires its Shotgun. The one you fought in 3-1.',
+    '黄は弾をよけながら撃つ（自分の側）。緑は速く寄ってくる（レオの側）':'Yellow dodges shots while shooting (your side). Green rushes in fast (Leo\'s side).',
+    '水色は盾を前に向けて近づき、散弾を撃つ。黄は 回避→攻撃→接近 の素直な手順':'Cyan closes in with its shield forward and fires its Shotgun. Yellow runs a plain Evade → Attack → Approach.',
+    '塗装のない緑の2機。速く寄ってきて、間合いの中で動き回る':'Two unpainted greens. They rush in and move around at close range.',
+    '逃げ回りながらミサイルを撃つ。火力が高い':'They fire missiles while running around. High firepower.',
+    '侵入者とまちがえて向かってくる。白い伐採機は突進して殴る':'They take you for intruders and come at you. The white logger charges and punches.',
+    '前の2機が寄ってきて、後ろの紫が長距離キャノンで撃つ':'Two in front close in while the purple one in back fires its Long Cannon.',
+    '塗装も番号もない灰色の機体。開けた場所で待っていた':'Gray mechs with no paint and no numbers. They were waiting in the open.',
+    '左右の2機が回りこんで、1機を挟みにくる':'Two of them circle in from the sides to trap one of your mechs.',
+    '記録装置を取り返しに来た。赤・水色・緑の灰色の3機。味方に、ガント親方のアンヴィル（紫・後ろから撃つ。盤面は直せない）':'They came to take back the recorder: 3 gray mechs (red, cyan, green). Ally: Gant\'s Anvil (purple, fires from the back; its board can\'t be edited).',
+    /* めあて（goal） */
+    '的を倒す（30秒以内）':'Destroy the target (within 30s)','的を倒す（40秒以内）':'Destroy the target (within 40s)','遠くの的を倒す（30秒以内）':'Destroy the far target (within 30s)',
+    '15秒生き残る（相手は倒せない）':'Survive 15s (the foe can\'t be destroyed)','砲撃機を倒す（40秒以内）':'Destroy the gunner (within 40s)','アンヴィルを倒す（45秒以内）':'Destroy the Anvil (within 45s)',
+    '砲台を2台とも倒す（45秒以内）':'Destroy both turrets (within 45s)',
+    'アンヴィルを倒す（45秒以内）。白紙のプロトコルに、近ければ「格闘」':'Destroy the Anvil (within 45s). In the blank protocol: "Melee" when close',
+    'アンヴィルを倒す（45秒以内）。白紙のプロトコルで「飛びかかり」を作る':'Destroy the Anvil (within 45s). Build "Pounce" in the blank protocol',
+    '見張りを倒す（45秒以内）。白紙のプロトコルで「受け」を作る':'Destroy the sentry (within 45s). Build "Block" in the blank protocol',
+    '見張りを倒す（45秒以内）。自分の「接近」に足す':'Destroy the sentry (within 45s). Add to your "Approach"',
+    '砲台を倒す（30秒以内）。自機は紫のアンヴィル（カニ）':'Destroy the turret (within 30s). You pilot the purple Anvil (Crab)',
+    '門番を倒す（40秒以内）。「接近」を開いて数字を直す':'Destroy the gatekeeper (within 40s). Open "Approach" and fix a number',
+    'バックラーを倒す（60秒以内）。自機は白のハウラー（シロクマ）':'Destroy the Buckler (within 60s). You pilot the white Hauler (Polar)',
+    '紫の砲撃機を倒す（60秒以内）。自機は白のハウラー（シロクマ）':'Destroy the purple gunner (within 60s). You pilot the white Hauler (Polar)',
+    'ダートを倒す（45秒以内）':'Destroy the Dart (within 45s)','相手を倒す（60秒以内）。まっさらな盤面から組む':'Destroy the foe (within 60s). Build from an empty board',
+    '相手の2機を倒す（75秒以内）。味方はレオのダート（盤面はレオのもの）':'Destroy both foes (within 75s). Ally: Leo\'s Dart (Leo\'s own board)',
+    '相手の2機を倒す。自分の2機は同じ盤面で動く':'Destroy both foes. Your 2 mechs share one board',
+    '相手の2機を倒す（75秒以内）。自分の2機を組む':'Destroy both foes (within 75s). Build both of your mechs',
+    '相手の3機を倒す（90秒以内）':'Destroy all 3 foes (within 90s)',
+    '60秒守りきる（自分の3機のだれかが残れば勝ち。アンヴィルだけ残っても負け）':'Hold out for 60s (you win if any of your 3 mechs survives; Gant\'s Anvil alone doesn\'t count)',
+    /* ★1（star1） */
+    '的を倒す':'Destroy the target','15秒生き残る':'Survive 15s','勝つ':'Win',
+    /* 負けたときの「つぎは：」（losetip・losetip0・losetip2） */
+    '左上の START のマスに「射撃」を置いてみましょう':'Try placing "Shoot" on the START cell (top left)',
+    'START に「敵の位置」（距離 900）、はい の先に「射撃」、いいえ の先に「向きを変える」を置いてみましょう':'Try "Enemy position" (distance 900) on START, "Shoot" on its Yes, and "Turn" on its No',
+    '「攻撃」の下に「敵の位置」、その いいえ（赤の▼）の先に「歩く（前）」を置いてみましょう':'Try "Enemy position" below "Attack", and "Walk" (forward) on its No (red ▼)',
+    '「弾の位置」の はい の先（右どなり）に「ジャンプ」を置き、右の欄で向きを「左」にしてみましょう':'Try "Jump" on the Yes (right side) of "Shot position", and set its direction to "Left" in the right panel',
+    'パレットの「プロトコル」から、回避 → 攻撃 → 接近 の順に、START から下へ並べてみましょう':'From "Protocols" in the palette, line up Evade → Attack → Approach down from START',
+    '回避 → 攻撃 → 接近 を並べ、「攻撃」を開いて射撃の撃つ数を 3発 にしてみましょう':'Line up Evade → Attack → Approach, then open "Attack" and set Shoot to 3 shots',
+    'START の矢印を「狙う敵を決める」に置きかえ、決め方を「耐久がいちばん少ない敵」にしてみましょう':'Replace the START arrow with "Pick target" and set it to "Enemy with the lowest HP"',
+    '白紙のプロトコルを開き（ダブルクリック）、中の START に「敵の位置」、はい の先（右）に「格闘」を置いてみましょう':'Open the blank protocol (double-click). Put "Enemy position" on its START and "Melee" on its Yes (right)',
+    '白紙のプロトコルを開いて、START に「ターゲットの状態」（見る状態を「格闘中」）→ はい：「ガード」を置いてみましょう。白紙は「飛びかかり」より上に':'Open the blank protocol. Put "Target status" (state: "Melee") on START, then "Guard" on its Yes. Keep the blank one above "Pounce"',
+    '「接近」を開いて、「前に歩く」の下のマスに「障害物の位置」（置いたままの値でOK）、その「はい」の先（右どなり）に「歩く」を置いて向きを「右」にしてみましょう':'Open "Approach". Below "Walk forward", put "Obstacle position" (default values are OK), then "Walk" on its Yes (right side) with direction "Right"',
+    '「構える」を START に置き、「接近」を外してみましょう（歩くと構えがとけます）':'Put "Aim" on START and remove "Approach" (walking cancels Aim)',
+    '「接近」を開いて、中の「敵の位置（150）」を 280 にしてみましょう':'Open "Approach" and change "Enemy position (150)" inside it to 280',
+    '「回避」を「接近」の下に足し、選んで「▲ 優先を上げる」を2回押して、いちばん上にしてみましょう':'Add "Evade" below "Approach", select it, and press "▲ Raise priority" twice to move it to the top',
+    '「回避」を開いて、中の「カウンタをくらべる」（X が 2 以上）を選び、右の欄の数を 3 にしてみましょう':'Open "Evade", select "Compare counter" (X is 2 or more) inside it, and set the number in the right panel to 3',
+    '置き場から「回避」「飛びかかり」「攻撃」「接近」を、START から下へ順に並べてみましょう':'From the library, line up "Evade", "Pounce", "Attack", "Approach" down from START',
+    'START の矢印を「味方を探す」に置きかえ、右の欄で「全方向・距離 200」に。その「はい」の先（右どなり）に「歩く」を置き、向きを「右」、矢印を左下（「回避」）へ向けてみましょう':'Replace the START arrow with "Find ally" and set "All directions, distance 200" in the right panel. Put "Walk" on its Yes (right side), direction "Right", and point its arrow down-left (to "Evade")',
+    'START の矢印を「自分は機体○」（機体1）に置きかえてみましょう':'Replace the START arrow with "I am Mech #" (Mech 1)',
+    'パレットのプロトコル「撃って離れる」で、機体1・機体2 のどちらも START（いちばん上）の「回避」を置きかえてみましょう（左上の機体の札を押して、機体1・機体2 を切りかえ）':'Use the palette protocol "Shoot & Back Off" to replace "Evade" at START (top) on both Mech 1 and Mech 2 (press the mech tag at top left to switch)',
+    '機体の札を押して、3機の盤面をそれぞれ見直してみましょう':'Press the mech tags and check the board of each of your 3 mechs',
+    'まず START を「弾の位置」に。START の矢印を選んで、パレットの「弾の位置」を選ぶと置きかわります':'First, make START "Shot position": select the START arrow, then pick "Shot position" in the palette to replace it',
+    '「味方を探す」は使えています。右上の「新しい試合」で乱数を変えるか、出す機体（黄・紫・白）を「武装・外観」で変えてみましょう':'"Find ally" is working. Press "New match" at top right for new luck, or change your mech (yellow, purple, white) in "Loadout & Look"',
+    '2機とも「撃って離れる」になっています。右上の「新しい試合」で乱数を変えるか、機体の組み合わせ（はじめは 黄＋白）を「武装・外観」で変えてみましょう':'Both mechs use "Shoot & Back Off". Press "New match" at top right for new luck, or change the mech pair (yellow + white at first) in "Loadout & Look"',
+    /* 章の説明（ch[章].note） */
+    '入社と訓練、初めての実戦。プロトコル（行動をまとめた部品）を1つずつ覚える。自機は黄色いフィンチ（キットのあだ名は「ヒヨコ」）':'Joining the company, training, and your first real match. Learn protocols (bundles of actions) one at a time. Your mech is the yellow Finch (Kit calls it "Chick").',
+    '港の組合に雇われ、鉱山連合の見張りと1対1の小さな仕事を重ねる。白紙から「飛びかかり」と「受け」を作り、相手を見て守りの段（受け／回避）や近づく距離（接近／門番よけ）を選ぶ。2-5 は紫のアンヴィル（カニ）':'Hired by the Whitedock Stevedores, you take small 1v1 jobs against Deeplode sentries. Build "Pounce" and "Block" from blank protocols, then read the foe to pick your defense (Block / Evade) and how close to get (Approach / stay out of the gatekeeper\'s reach). In 2-5 you pilot the purple Anvil (Crab).',
+    '町の小さな大会（1対1）でライバルのレオと出会い、プロトコル杯（タッグ戦 2対2）へ。空のプロトコルから自分で組む・カニの踏ん張り・カウンタ・白（シロクマ）・味方を探す・レオの「撃って離れる」を覚える':'Meet your rival Leo at the Community Hall Cup (1v1), then on to the Protocol Cup (2v2 tag matches). Learn to build from empty protocols, the Crab\'s Brace, counters, the white Polar, "Find ally", and Leo\'s "Shoot & Back Off".',
+    '森の共同体の依頼から、塗装も番号もない機体「ブランク」を追う。初めての3対3。3機（黄・紫・白）とも自分で組む':'A job from Greenbelt Forestry sends you after the "Blanks": mechs with no paint and no numbers. Your first 3v3. You build all 3 mechs (yellow, purple, white) yourself.',
+    /* 星の条件（star・star3 の形。{n} は数） */
+    '盤面に置くのは{n}個まで（プロトコルは1個と数える）':'Place at most {n} items on the board (a protocol counts as 1)','被弾ゼロ（1発も当たらない）':'Take zero hits (not a single shot)',
+    '無傷で勝つ（耐久を減らさない）':'Win without taking damage (keep full HP)','チップ{n}枚以下':'{n} chips or fewer','{n}秒以内':'Within {n}s',
+    '弾が当たった回数 {n}回以下':'Get hit {n} times or fewer','格闘を1回も受けない':'Take no melee hits','格闘でとどめを刺す':'Finish with a melee hit',
+    'ガードで格闘を{n}回以上防ぐ':'Block melee {n}+ times with Guard','判断チップを使って勝つ（START からつながる所に1つ以上）':'Win using a decision chip (at least 1 linked from START)',
+    '自分で作ったプロトコルを使って勝つ（空のプロトコルから。START からつながる所に）':'Win using a protocol you built (from an empty one, linked from START)',
+    '耐久を{n}％以上残す':'Keep {n}% HP or more','「味方を探す」を使って勝つ（START からつながる所に）':'Win using "Find ally" (linked from START)',
+    'レオの「撃って離れる」を使って勝つ（START からつながる所に）':'Win using Leo\'s "Shoot & Back Off" (linked from START)','味方を1機も失わずに勝つ':'Win without losing an ally',
+    '相手に弾を{n}発以上当てる':'Land {n}+ shots on foes','ガードで受けたあとの反撃を{n}回当てて勝つ':'Win with {n} counterattacks after a Guard','ガードで格闘を{n}回受けて勝つ':'Win after blocking melee {n} times with Guard',
+    '耐久{n}％以上':'HP {n}%+','弾を{n}発当てる':'Land {n} shots','置くのは{n}個まで':'Max {n} items',
+    'チップの数え方：盤面に置いたチップの枚数（矢印チップも1枚）。プロトコルは、中に入っているチップの枚数で数えます':'How chips are counted: each chip on the board counts as 1 (arrow chips too). A protocol counts as the number of chips inside it.'
+  };
+  EN180.F=F;
+  var FV={};for(var k0 in F)FV[F[k0]]=1;
+  var SF=['kind','foe','foe1','fnote','goal','star1','losetip','losetip0','losetip2'];
+  function hook(o,key){if(!o||typeof o!=='object')return 0;var d=Object.getOwnPropertyDescriptor(o,key);if(!d)return 0;if(d.get&&d.get.en180)return 0;if(!d.configurable||d.get||d.set)return 0;
+    var ja=o[key];if(typeof ja!=='string')return 0;
+    var g=function(){if(!en())return ja;var e=Object.prototype.hasOwnProperty.call(F,ja)?F[ja]:null;return e!=null?e:ja;};g.en180=1;
+    Object.defineProperty(o,key,{configurable:true,enumerable:true,get:g,set:function(v){if(typeof v==='string'&&FV[v]&&!Object.prototype.hasOwnProperty.call(F,v))return;ja=v;}});return 1;}
+  function ensure(){var T=R.STORY_TEXT.ja,k,n=0;if(!T)return;
+    if(T.st)for(k in T.st)SF.forEach(function(f){if(T.st[k]&&typeof T.st[k][f]==='string')n+=hook(T.st[k],f);});
+    if(T.ch)for(k in T.ch)if(T.ch[k])n+=hook(T.ch[k],'note');
+    ['star','star3'].forEach(function(s){if(T[s])for(var q in T[s])n+=hook(T[s],q);});
+    n+=hook(T,'chipnote');EN180.n.get+=n;}
+  EN180.ensure=ensure;
+  /* 日本語の文（テスト用：言葉を ja にして読む） */
+  EN180.jaOf=function(fn){var l=LANG;LANG='ja';try{return fn();}finally{LANG=l;}};
+  ensure();
+  /* 星の文：エンジンの中で日本語を直接書いている所（3-5 の「自分は機体○」）も、英語表示のときは表で引く */
+  if(typeof R.starText==='function'&&!R.starText.en180){var sx0=R.starText,sx=function(){var r=sx0.apply(this,arguments);if(en()&&typeof r==='string'&&J.test(r)){var e=T[r]!=null?T[r]:F[r];if(e!=null)return e;}return r;};sx.en180=1;R.starText=sx;}
+  if(typeof R.storyText==='function'&&!R.storyText.en180){var st0=R.storyText,f0=function(){try{ensure();}catch(e){}return st0.apply(this,arguments);};f0.en180=1;R.storyText=f0;}
+
+  /* ---- ② 訳語の表（L() を通る文） ---- */
+  var LTX={
+    /* 実績（46a_achv.js・69z_achv142.js） */
+    'プロトコルなしで1章':'Ch.1 Without Protocols',
+    'プロトコルなしで勝った（実績「プロトコルなしで1章」）':'Won without protocols (achievement "Ch.1 Without Protocols")',  /* 実績名は Ch.1 にそろえる（2026-12-12 sueさん「翻訳はおまかせ」） */
+    '第1章の6面それぞれを、盤面にプロトコルを1つも置かずに勝つ（動作命令と判断チップだけで組む。第1章で作ったプロトコルも使わずに。1章をクリアしたあとの挑戦です）':'Win each of the 6 stages of Ch.1 with no protocols on the board (only action and decision chips; not even the protocols you made in Ch.1). A challenge for after you clear Ch.1.',
+    'はじめての登録':'First Protocol','自分で組んだ手順に名前を付けて、プロトコルにする（1-1 をクリアすると取れます）':'Name a routine you built and save it as a protocol (earned by clearing 1-1)',
+    'はじめての★3':'First ★3','どれかの面で、星を3つそろえる':'Get all 3 stars on any stage',
+    'かすり傷の初仕事':'Just a Scratch','1-6 のアンヴィルに、耐久を80％以上残して勝つ':'Beat the Anvil in 1-6 with at least 80% HP left',
+    '第1章 星をすべて':'Ch.1 All Stars','第1章の6面すべてで、星を3つそろえる':'Get all 3 stars on all 6 stages of Ch.1',
+    '{id} の星が3つそろいました（{n} / {m}）':'All 3 stars on {id} ({n} / {m})',
+    /* 章クリアの窓（46b_ch1rew.js） */
+    '第{n}章 クリア':'Ch.{n} cleared','クリア！':'Cleared!','この章で作ったプロトコル':'Protocols made in this chapter','（まだありません）':'(none yet)',
+    'まだ取っていない実績 {n} 個（ストーリーのページの右の列）':'{n} achievements left (right column of the Story page)','続ける ▶':'Continue ▶',
+    /* 結果の窓（46_story.js・46k_ch1v97.js・62r_res114.js・62s_resfit119.js・64_flow126.js・66r_look128b.js・66z_lookfix128.js） */
+    '発':' shots','クリア':'Cleared','★3に挑戦 ▶':'Go for ★3 ▶','盤面に戻って、★3 の考えどころ（どこを直すか）を光らせます':'Back to the board, with the spots to fix for ★3 highlighted',
+    '試合ごとに相手の動きが少し変わります。光っている「▶ もう1戦」でどうぞ':'The foe moves a little differently each match. Try the highlighted "▶ One more"',
+    'ほかの操作 ▾':'More ▾','ほかの操作 ▴':'Less ▴','試合の見直し・巻き戻しなど':'Replay, rewind and more',
+    '盤面はそのままで、同じ相手ともう1戦（試合の種は新しくなります）':'Same board, one more match against the same foe (with new luck)',
+    '次の面へ ▶':'Next stage ▶','結果のおすすめと同じ：次の面へ進みます（Enter）':'Same as the suggested action: go to the next stage (Enter)',
+    '★の条件':'Star goals','★3へ':'For ★3','あと少し！':'Almost!','▴ 大きく':'▴ Bigger',
+    '結果の窓を大きく戻す（もう一度押す・Esc でも戻ります）':'Make the result window big again (press again or Esc)',
+    '結果の窓を小さくして、勝った機体をゆっくり回って見る（ドラッグで回す・ホイール／ピンチで寄る）':'Shrink the result window and slowly circle the winning mech (drag to rotate, wheel/pinch to zoom)',
+    '★3 の条件：':'★3 goal: ','星のために：':'For stars: ','{id} の続きへ ▶':'On to {id} ▶','盤面に戻って、★3 をねらいます':'Back to the board to go for ★3',
+    '試合 {a}/{n}':'Match {a}/{n}','10通りの試合の説明':'About the 10 match variations','次は {a}/{n}':'Next: {a}/{n}',
+    'ストーリーの面の試合は{n}通りあります（相手の細かい動きや弾のばらつきがちがいます）。「▶ もう1戦」で次の試合、{n}番目のあとは1番目に戻ります。「直して再戦」と「▶ この面に挑戦」は同じ試合のままです':'Each story stage has {n} match variations (the foe\'s small moves and bullet spread differ). "▶ One more" goes to the next one; after #{n} it goes back to #1. "Fix & Rematch" and "▶ Try this stage" keep the same match',
+    '★3 は倒す速さです。「射撃」の撃つ数で変わります。「★3に挑戦」で、直す所を光らせます':'★3 is about how fast you win. It depends on the number of shots in "Shoot". "Go for ★3" highlights what to fix',
+    '★3 は、もうひと工夫で取れます。「★3に挑戦」で、盤面の直す所を光らせます':'★3 needs one more tweak. "Go for ★3" highlights what to fix on the board',
+    '{n}回目':'Try {n}','（{n}回目）':'(try {n})','「○回目」の説明':'About "Try #"',
+    'この面を戦った回数です（この端末に覚えます）。ストーリーの面の試合は何通りかあり、「▶ もう1戦」では次の試合（相手の細かい動きや弾のばらつきがちがう）になります。':'How many times you fought this stage (saved on this device). Each story stage has several match variations; "▶ One more" moves to the next one (the foe\'s small moves and bullet spread differ).',
+    '全員残った':'all survived','味方がこわれた':'an ally was destroyed',
+    /* ストーリーの流れ（64_flow126.js・62u_guideaway126.js・62t_testmenu123.js・66t_title129.js・46i_intro96.js・46k_ch1v97.js） */
+    '📖 {id} の続き ▶':'📖 Continue {id} ▶','押すと この面のチップ配置へ':'To this stage\'s board','いま {c}・押すと {id} へ':'Now {c} · go to {id}',
+    'ストーリーの続き（{id} {name}）のチップ配置へ':'To the Chip Board of the next story stage ({id} {name})','🛠 自由に組む へ切りかえ':'🛠 Switch to Free Build',
+    'ストーリーから抜けて、自由に組みます（確認があります）':'Leave Story and build freely (you will be asked to confirm)','▶ ストーリーの続きへ':'▶ Continue the story',
+    '{id} {name} のチップ配置へ':'To the Chip Board of {id} {name}','ストーリー中は見るだけです（変えられません）':'View only during Story (can\'t be changed)','🔒 ストーリー中です':'🔒 In Story',
+    'この面では使いません。':'Not used in this stage.','自由に使うときは、左のメニューの「🛠 自由に組む へ切りかえ」から（面の盤面と星はそのまま残ります）。':'To use it freely, pick "🛠 Switch to Free Build" in the left menu (stage boards and stars are kept).',
+    '▶ {id} の続きへ':'▶ On to {id}','「対戦」（相手・人数・フィールドの設定）は、この面では使いません。':'"Battle" settings (foe, team size, field) are not used in this stage.',
+    '武装・外観は、ストーリー中は見るだけです（機体・名前・見た目は変えられません）。':'Loadout & Look is view only during Story (mech, name and look can\'t be changed).',
+    'はじめの会話をもう一度':'Replay the opening talk','面の前の会話（ブリーフィング）をもう一度見る':'Replay the talk before the stage (briefing)',
+    'クリアした面なので、はじめの会話は飛ばしました（右上の札の ▾ →「はじめの会話をもう一度」で見られます）':'You cleared this stage, so the opening talk was skipped (watch it from the tag at top right: ▾ → "Replay the opening talk")',
+    'ストーリーを最初からにする':'Restart the story','ストーリーを最初からにしますか？':'Restart the story?',
+    'ストーリーの進み・★・実績・会話の既読・解放を消します。保存した機体と自分のプロトコルは消しません':'Erases story progress, stars, achievements, read talks and unlocks. Saved mechs and your protocols are kept',
+    'ストーリーをはじめから':'Restart the story','保存した機体と自分のプロトコルは残ります':'Saved mechs and your protocols are kept',
+    '📖 くわしく':'📖 Details','この面で覚えることの、くわしい説明':'A closer look at what this stage teaches','くわしい説明':'Details','この面で覚えることです：':'What this stage teaches: ',
+    '▶ 直す前の試合を見る':'▶ Watch the match before the fix','直す前の盤面で、短い試合を見ます（いまの盤面は変わりません）':'Watch a short match with the board before the fix (your current board doesn\'t change)',
+    '直す前の盤面だと……':'With the board before the fix…','飛ばす ▶':'Skip ▶','この試合を飛ばして、盤面を直しに行きます':'Skip this match and go fix the board',
+    '▶ はじめの場面を見る':'▶ Watch the opening scene','はじめの見せ場と会話を、もう一度見ます（星・クリア・盤面はそのまま）':'Watch the opening action and talk again (stars, clears and boards stay the same)',
+    'プロトコルに登録':'Save as protocol','登録する ▶':'Save ▶','プロトコルの名前':'Protocol name','中のチップ':'Chips inside','枚':' chips','上書き':'Overwrite','・攻撃を上書き':' · overwrite Attack',
+    '白紙から書いた手順に、名前を付けよう':'Give a name to the routine you wrote from scratch','いま組んだ手順を、プロトコルにします':'Turn the routine you just built into a protocol',
+    'おすすめの名前が入っています。そのままでも、書きかえてもかまいません（20文字まで）':'A suggested name is filled in. Keep it or change it (up to 20 characters)',
+    'パレットの「プロトコル」に並び、次の面から1マスで置けます':'It appears under "Protocols" in the palette and fits in one cell from the next stage on',
+    '（見本）':' (sample)','飛びかかり':'Pounce','鉱山連合の砲撃機':'Deeplode gunner',
+    '動きがありません。このままでは決着がつかないので、終わりまで早送りします':'Nothing is moving. The match can\'t end like this, so it fast-forwards to the end',
+    '早送り：下の「速さ」の ×2（光っているボタン）を押すと、試合が2倍の速さで進みます（押さなくてもかまいません）':'Fast-forward: press ×2 under "Speed" below (the highlighted button) to run the match at double speed (optional)',
+    '「回避」（いつも左へ跳ぶ）のままの盤面':'Board with the old "Evade" (always jumps left)','「攻撃」が1発ずつの盤面':'Board with 1-shot "Attack"',
+    '2-3 のおわりの盤面（「接近」はまっすぐ歩くだけ）':'Board from the end of 2-3 ("Approach" only walks straight)','2-4 のおわりの盤面（「よけ分け」のまま）':'Board from the end of 2-4 (still "Dodge Split")'
+  };
+  if(typeof LT!=='undefined'){LT.en=LT.en||{};for(var k1 in LTX)if(!Object.prototype.hasOwnProperty.call(LT.en,k1)){LT.en[k1]=LTX[k1];EN180.n.lt++;}if(typeof LTS!=='undefined')LTS=null;}
+  EN180.LTX=LTX;
+
+  /* ---- ③ L() を通らない文：画面の文字を行ごとに置きかえる（英語のときだけ） ---- */
+  var T={
+    /* ステージ選び（46_story.js の renderStory） */
+    '✓クリア':'✓ Cleared','テスト用に開放':'Unlocked for testing','未開放':'Locked','前の面をクリアすると開きます':'Clear the previous stage to unlock',
+    'すべての面を開く（テスト用。クリア前の面も選べます。星・クリアの記録は、実際にクリアした面だけ）':'Unlock all stages (for testing; you can pick uncleared stages, but stars and clears count only for stages you actually clear)',
+    'ストーリーをはじめからやり直す':'Restart the story from the beginning',
+    '星・クリア・面ごとの盤面・見た場面を消して、1-1 からやり直します（解放した面・チップも最初に戻ります。確認が1回あります）':'Erases stars, clears, each stage\'s board and watched scenes, and restarts from 1-1 (unlocked stages and chips reset too; you will be asked once to confirm)',
+    'ストーリーに入る前の盤面・相手・人数・フィールドに戻します（面の盤面と星は残ります）':'Restores the board, foe, team size and field from before Story (stage boards and stars are kept)',
+    '1-1 から順に開きます。面を選ぶと、いまの盤面はしまって、その面の盤面に入れかわります（「ストーリーから抜ける」で戻ります）。':'Stages open in order from 1-1. Picking a stage stores your current board and loads that stage\'s board ("Leave Story" brings it back).',
+    /* 上の帯の札・開いた窓（49s_stag.js） */
+    '星の条件':'Star goals','星の条件（取れた星は ★）':'Star goals (earned = ★)','やること（案内）':'To-do (guide)','この面でやることのカードを開く':'Open this stage\'s to-do card',
+    'ブリーフィングをもう一度見る':'Watch the briefing again','面の前の会話をもう一度見る':'Replay the talk before the stage',
+    '助言':'Advice','ミュートの助言（この面のヒント）':'Advice from MUTE (hints for this stage)','はじめの盤面に戻す':'Reset to the starting board','この面にはじめから置いてある盤面に戻す':'Go back to the board this stage starts with',
+    '面の一覧':'Stage list','ストーリーの面の一覧（ストーリーのページ）':'List of story stages (Story page)',
+    'ストーリーに入る前の盤面（立ち位置・機体もいっしょ）・相手・人数・フィールドに戻して、ふつうの対戦にします（面の盤面と取った星は残ります）':'Go back to the board (with positions and mechs), foe, team size and field from before Story, for normal matches (stage boards and earned stars are kept)',
+    'ふつうの対戦に戻ります。ストーリーに入る前の盤面・相手・人数・フィールドに戻します（この面の盤面と星は残ります）':'Back to normal matches. Restores the board, foe, team size and field from before Story (this stage\'s board and stars are kept).',
+    'ストーリー中は、面の盤面を組みます（機体の一覧から選ぶのは、ストーリーから抜けたあと）':'In Story, you build the stage\'s board (pick from the mech list after leaving Story)',
+    'この面のはじめの盤面に戻しました（「元に戻す」で取り消せます）':'Reset to this stage\'s starting board (Undo to take it back)',
+    '「自分は機体○」を使って勝つ':'Win using "I am Mech #"',
+    /* 結果の窓 */
+    '自分が受けたダメージを攻撃の種類ごとに（数字は耐久の減り）。いちばん効いた攻撃の対策を盤面に入れてみよう':'Damage you took, by attack type (numbers are HP lost). Try adding a counter to the most effective attack to your board',
+    '相手に与えたダメージを攻撃の種類ごとに（数字は耐久の減り）':'Damage you dealt, by attack type (numbers are HP lost)','近距離格闘':'Close melee',
+    'ドラッグで回す・ホイールで寄る':'Drag to rotate · wheel to zoom',
+    '格闘':'Melee','射撃':'Shoot','判断チップあり':'decision chip used','判断チップなし':'no decision chip','▶ もう1戦':'▶ One more'
+  };
+  var DET=[[/^([\d.]+)秒$/,'$1s'],[/^(\d+)枚$/,'$1 chips'],[/^(\d+)回$/,'$1 times'],[/^(\d+)回受けた$/,'took $1'],[/^残り(\d+)％$/,'$1% left'],[/^(\d+)回防いだ$/,'blocked $1'],[/^(\d+)個$/,'$1 items'],[/^(\d+)発$/,'$1 shots'],[/^(\d+) shots$/,'$1 shots']];
+  function det(s){for(var i=0;i<DET.length;i++)if(DET[i][0].test(s))return s.replace(DET[i][0],DET[i][1]);var t=one(s);return t!=null?t:s;}
+  /* 形：[正規表現, 置きかえの関数]（入る値は tr で訳す） */
+  var J=/[぀-ヺー-ヿ㐀-鿿]/,JP=/[「」（）：／]/,JT=/[぀-ヺー-ヿ㐀-鿿「」（）：／]/;
+  /* 日本語の文字はもうないが、日本語のかっこ・コロンが残った行（ほかの表で前半だけ訳された文など）：「」→ ""・（）→ ()・：→ :・／→ / */
+  function punct(t){return t.replace(/([^\s(「])「/g,'$1 「').replace(/」([^\s)」.,:;!?])/g,'」 $1').replace(/「([^「」]*)」/g,'"$1"').replace(/\s*（/g,' (').replace(/）/g,')').replace(/：\s*/g,': ').replace(/\s*／\s*/g,' / ').replace(/^ \(/,'(');}
+  function q(n){return '"'+n+'"';}
+  var P=[
+    [/^(.+?)／相手：(.+?)／(.+)$/,function(m){return x(m[1])+' / Opponent: '+x(m[2])+' / '+x(m[3]);}],
+    [/^第(\d+)章からは準備中です。$/,function(m){return 'Chapter '+m[1]+' and later are coming soon.';}],
+    [/^(\d+)章のおわりを見る$/,function(m){return 'Watch the end of Ch.'+m[1];}],
+    [/^(\d+)章のおわりへ ▶$/,function(m){return 'To the end of Ch.'+m[1]+' ▶';}],
+    [/^星 (\d+) \/ (\d+)（クリア (\d+) \/ (\d+)面）。(.*)$/,function(m){return 'Stars '+m[1]+' / '+m[2]+' (cleared '+m[3]+' / '+m[4]+'). '+x(m[5]);}],
+    [/^いまは (\S+?)「(.+)」です。$/,function(m){return 'Now playing '+m[1]+' '+q(x(m[2]))+'.';}],
+    [/^ストーリー中は、相手・人数（(\d)対(\d)）・フィールドは面で決まります（(\S+?)：(.+)／(.+?)）。.*$/,function(m){return 'In Story, the foe, team size ('+m[1]+'v'+m[2]+') and field are set by the stage ('+m[3]+': '+x(m[4])+' / '+x(m[5])+'). To play freely, press the tag at top right (Story '+m[3]+' ▾) and choose "Leave Story" (or use "Leave Story" on the Story page).';}],
+    [/^目標：(.+)$/,function(m){return 'Goal: '+x(m[1]);}],
+    [/^クリア：(.+)$/,function(m){return 'Clear: '+x(m[1]);}],
+    [/^相手：(.+)（(.+)）$/,function(m){return 'Opponent: '+x(m[1])+' ('+x(m[2])+')';}],
+    [/^相手：(.+)$/,function(m){return 'Opponent: '+x(m[1]);}],
+    [/^ストーリー (\S+?)「(.+?)」目標：(.+?)（押すと、星の条件・ブリーフィング・ストーリーから抜ける）$/,function(m){return 'Story '+m[1]+' '+q(x(m[2]))+' Goal: '+x(m[3])+' (click for star goals, briefing, Leave Story)';}],
+    [/^ストーリー (\S+?)「(.+)」$/,function(m){return 'Story '+m[1]+' '+q(x(m[2]));}],
+    [/^ストーリー (\S+)$/,function(m){return 'Story '+m[1];}],
+    [/^(.+)・クリアずみ$/,function(m){return x(m[1])+' · Cleared';}],
+    [/^(.+)（いま(\d+)枚）$/,function(m){return x(m[1])+' (now '+m[2]+')';}],
+    [/^(.+)（いま(\d+)個）$/,function(m){return x(m[1])+' (now '+m[2]+')';}],
+    [/^チップ：いま(\d+)枚$/,function(m){return 'Chips: '+m[1]+' now';}],
+    [/^([★☆]) (.+)（(.+?)）$/,function(m){return m[1]+' '+x(m[2])+' ('+det(m[3])+')';}],
+    [/^([★☆]) (.+)$/,function(m){return m[1]+' '+x(m[2]);}],
+    [/^(\d+-\d+)「(.+)」 クリア！$/,function(m){return m[1]+' '+q(x(m[2]))+' Cleared!';}],
+    [/^(\d+-\d+)「(.+)」$/,function(m){return m[1]+' '+q(x(m[2]));}],
+    [/^(\d+-\d+)　クリア$/,function(m){return m[1]+'　Cleared';}],
+    [/^ストーリーから抜けました。入る前の盤面・相手・人数・フィールドに戻しました（(\S+) の盤面と星は残っています）$/,function(m){return 'Left Story. Board, foe, team size and field are back to how they were ('+m[1]+'\'s board and stars are kept)';}],
+    [/^ストーリー (\S+?)「(.+?)」の相手：(.+)$/,function(m){return 'Foe of story '+m[1]+' '+q(x(m[2]))+': '+x(m[3]);}],
+    [/^(受けた|与えた)ダメージ：(.+?)(?:／いちばん効いた攻撃：(.+) (\d+)回（(\d+)）)?$/,function(m){
+      var l=m[2]==='なし'?'none':m[2].split('・').map(function(a){var k=a.lastIndexOf(' ');return k>0?x(a.slice(0,k))+' '+a.slice(k+1):x(a);}).join(' · ');
+      return (m[1]==='受けた'?'Damage taken: ':'Damage dealt: ')+l+(m[3]?' / Most effective attack: '+x(m[3])+' ×'+m[4]+' ('+m[5]+')':'');}],
+    [/^1秒のあいだにいちばん大きく耐久を削られた場面（([\d.]+)秒・耐久 −(\d+)）の少し前まで巻き戻して止め、そのとき通ったチップを見る。そこから「このチップを直す」でチップ配置へ$/,function(m){
+      return 'Rewind to just before the moment you lost the most HP within 1 second ('+m[1]+'s, HP −'+m[2]+') and pause, to see the chips used then. From there, "Fix this chip" takes you to the Chip Board';}],
+    [/^「(.+)」$/,function(m){return q(x(m[1]));}]
+  ];
+  function one(s){if(Object.prototype.hasOwnProperty.call(T,s))return T[s];if(Object.prototype.hasOwnProperty.call(F,s))return F[s];if(typeof langFind==='function'){var f=langFind('en',s);if(f!=null)return typeof f==='object'?f.t:f;}return null;}
+  /* 1つの値（入る値）：訳せなければそのまま */
+  function x(s){if(!s||!JT.test(s))return s;var t=trLine(s);return t!=null?t:s;}
+  function trLine(s){var t=s.trim();if(!t||!JT.test(t))return null;if(!J.test(t)){var u=punct(t);return u!==t?s.match(/^\s*/)[0]+u+s.match(/\s*$/)[0]:null;}var v=one(t);
+    if(v==null)for(var i=0;i<P.length;i++){var m=P[i][0].exec(t);if(m){v=P[i][1](m);break;}}
+    if(v==null||v===t)return null;var a=s.match(/^\s*/)[0],b=s.match(/\s*$/)[0];return a+v+b;}
+  function tr(s){if(!s||!JT.test(s))return null;var ls=s.split('\n'),ch=false;for(var i=0;i<ls.length;i++){var v=trLine(ls[i]);if(v!=null){ls[i]=v;ch=true;}}return ch?ls.join('\n'):null;}
+  EN180.tr=tr;EN180.T=T;EN180.P=P;
+  var orig=[],busy=false;
+  function skip(e){for(var a=e;a;a=a.parentElement){if(a.id==='talk')return true;var g=a.tagName;if(g==='SCRIPT'||g==='STYLE'||g==='TEXTAREA'||g==='INPUT'||a.isContentEditable)return true;if(a===document.body)break;}return false;}
+  function doText(n){var p=n.parentElement;if(!p||skip(p))return;var v=tr(n.nodeValue||'');if(v==null)return;orig.push([n,n.nodeValue,null]);n.nodeValue=v;EN180.n.dom++;
+    if(p.closest&&p.closest('#stbtn .stgoal'))try{goalEn();}catch(e){}}
+  function doAttr(e){if(skip(e))return;['title','aria-label'].forEach(function(at){var s=e.getAttribute&&e.getAttribute(at);if(!s||!JT.test(s))return;var v=tr(s);if(v==null)return;orig.push([e,s,at]);e.setAttribute(at,v);EN180.n.dom++;});}
+  function walk(r){if(!r)return;if(r.nodeType===3){doText(r);return;}if(r.nodeType!==1||/^(SCRIPT|STYLE|TEXTAREA)$/.test(r.tagName)||r.id==='talk')return;doAttr(r);
+    var w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT,{acceptNode:function(n){return n.nodeType===1&&n.id==='talk'?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT;}}),n;
+    while(n=w.nextNode()){if(n.nodeType===3)doText(n);else doAttr(n);}}
+  function run(recs){if(!en()||busy)return;busy=true;try{
+      if(!recs)walk(document.body);else recs.forEach(function(r){if(r.type==='characterData')doText(r.target);else if(r.type==='attributes')doAttr(r.target);else for(var i=0;i<r.addedNodes.length;i++)walk(r.addedNodes[i]);});
+      if(orig.length>4000)orig=orig.filter(function(o){return o[0].isConnected;});}catch(e){}finally{busy=false;}}
+  function restore(){for(var i=orig.length-1;i>=0;i--){var o=orig[i];try{if(o[2])o[0].setAttribute(o[2],o[1]);else o[0].nodeValue=o[1];}catch(e){}}orig=[];}
+  EN180.run=run;
+  var obs=null;
+  function watch(){if(obs||typeof MutationObserver==='undefined'||!document.body)return;obs=new MutationObserver(function(r){run(r);});
+    obs.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['title','aria-label']});}
+
+  /* ---- ④ 上の帯の札の「目標：」：英語は「. 」で短くする（7m_blind157.js の goalFit は「。」で切るので、英語では全文が出て2行に詰まっていた） ---- */
+  function goalEn(){if(!en())return;var b=document.getElementById('stbtn'),g=b&&b.querySelector('.stgoal');if(!g||typeof stagId!=='function')return;var id=stagId();if(!id)return;
+    var full=String((R.storyText().st[id]||{}).goal||''),k=full.indexOf('. '),sh=k>0?full.slice(0,k):full,t='Goal: '+sh;
+    if(g.textContent!==t){g.textContent='';var p=sh.indexOf(' (');if(p>0){g.appendChild(document.createTextNode('Goal: '+sh.slice(0,p)+' '));var sp=document.createElement('span');sp.className='g157p';sp.textContent=sh.slice(p+1);g.appendChild(sp);}else g.textContent=t;}
+    g.title='Goal: '+full;g.classList.remove('g157w','g157s');b.classList.remove('g157two');if(g.scrollWidth<=g.clientWidth+1)return;
+    g.classList.add('g157w');b.classList.add('g157two');if(g.scrollHeight<=g.clientHeight+1)return;g.classList.add('g157s');}
+  EN180.goalEn=goalEn;
+  function hookUi(){if(typeof stagUi==='function'&&!stagUi.en180){var su0=stagUi,f=function(){var r=su0.apply(this,arguments);try{goalEn();}catch(e){}return r;};f.en180=1;stagUi=f;}
+    if(typeof langSet==='function'&&!langSet.en180){var ls0=langSet,g=function(l){var was=LANG;if(l==='ja'&&was!=='ja')restore();var r=ls0.apply(this,arguments);if(en()){ensure();run();watch();try{goalEn();}catch(e){}}return r;};g.en180=1;langSet=g;}}
+  hookUi();
+  function start(){ensure();hookUi();if(en()){run();watch();try{goalEn();}catch(e){}}}
   if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else setTimeout(start,0);}
 })();
 })();
