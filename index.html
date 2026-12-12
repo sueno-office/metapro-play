@@ -1945,7 +1945,7 @@ body.pc:not(.pgall).pg-robo #motions{display:grid;grid-template-columns:repeat(6
 <div id="shell">
 <aside id="side" aria-label="メニュー" data-l-aria>
   <div class="brand"><button id="navtog" data-nav="toggle" title="メニューを開く・たたむ" data-l-title aria-label="メニューを開く・たたむ" data-l-aria aria-expanded="true"><i></i><i></i><i></i></button>
-    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.178（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
+    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.179（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
   <nav id="pages" aria-label="ページ" data-l-aria>
     <button data-nav="story" id="nav-story" class="stog" title="ストーリー中と自由に組むを切りかえる" data-l-title><i data-ni="story"></i><span>ストーリー</span></button>
     <button data-pg="story" id="nav-stlist" class="sub" title="ストーリーの面の一覧：面を選んで始める" data-l-title><i data-ni="list"></i><span data-l>面を選ぶ</span></button>
@@ -21972,6 +21972,7 @@ function rescueSkip(id){var sy=st.story,i=storyIdx(id),s=R.storyStage(id),nx=R.S
  *   いちばん上の版が、画面の上の版の表示（page.html の「試作 vX」）と同じになるようにする（build.js が確かめる）
  * 見た版は端末に保存（localStorage の robo_seen_ver）。自動のテスト（Playwright など navigator.webdriver のとき）は自動で出さない（ほかの画面の確かめのじゃまをしないため） */
 var CHANGES=[
+{v:'v0.179',d:'2026-12-12',l:['英語の画面で、章4つ・ステージ24面の名前を英語に（例：Ch.1 First Job、1-3 Too Far? Walk!）','白の機体の英語名を Hauler にそろえた']},
 {v:'v0.178',d:'2026-12-12',l:['ストーリーをまだ始めていない人のタイトルは「ストーリーをはじめる」に','ストーリー中の挑戦状の画面の説明を1行に（くわしくは開いて読める）','2-2 ではパレットの判断チップと動作命令の2つの分類を開いたままに。分類は押した所だけ開け閉め','実戦2 を少し難しく（一言どおり 86→78%、★2）']},
 {v:'v0.177',d:'2026-12-12',l:['ページを開き直しても、最後に負けたときの直し方と「直す所を見る」が戻るように','実戦の直す画面と自由に組むの画面で、どの盤面を直しているかが分かるように。「前回の相手で試す」は直前の実戦の相手で練習','1章をクリアした人には、開き直したあとでもキットの手紙が届くように','試合中の Enter で画面が止まらないように。挑戦状のおすすめは並びを固定し、1対1 なら1機の絵','つながらない所にチップを置いたら一言、Delete で消せるように']},
 {v:'v0.176',d:'2026-12-12',l:['1章をまだ遊んでいない人も、実戦を 1-6 の答えの盤面から始め、一言どおりに直して勝てるように','実戦の見本を少し弱めた（奥の手として 70% 前後）','挑戦状のおすすめ3チームに、それぞれ違う説明','返された挑戦状で「ストーリーの盤面」と「自分のチーム」が同じなら1つにまとめ、違うなら違う所を一言で','カードの絵が「描いています…」のまま止まらないように。1-4 の指・1-2 の数字の欄を見やすく']},
@@ -37415,6 +37416,102 @@ if(typeof ED_FRIEND==='undefined'||!ED_FRIEND)LS178.on=false;
     '#stfoe .ls178full{flex:1 1 100%;display:block;font-size:12px;opacity:.85}#stfoe .ls178full.hide{display:none}'].join('\n');
   document.head.appendChild(cs);
   window.__ls178=LS178;
+})();
+
+/* ---- v0.179 作業（team/v179a）英語のステージ名・章の名前と、白の機体の英語名 Hauler：つまみ EN179・URL ?en179=0 で off（＝v0.178 と同じ） ----
+ * 決まったこと（2026-12-12 20:25 sueさん「英語はよくわからんのですべておすすめ」）。案の正本は Notion の設定事典 DB_30.02「ステージ名・章の名前（英語・決定 2026-12-12）」
+ *   1a：英語は名前の部分だけの短い英語（学ぶこと＝日本語のかっこの中は、説明・めあての文で伝える）
+ *   2a：章の名前は「Ch.1 First Job」の形
+ *   3a：白の機体の英語名は Hauler（設定事典・シリーズ共通設定）にそろえる。コードの英語の表の Howler を直す
+ * 作り：
+ *   ① 面と章の名前：R.storyText() の st[面].name・ch[章].name を「英語表示のときだけ英語を返す」形にする（getter）。
+ *      日本語表示では今までどおり日本語。値を入れる（t.name='…'）と日本語の名前が変わる（7l_blind156.js の 2-2 の差しかえもそのまま効く）。
+ *      英語の名前を入れられたとき（英語表示のときに写した文を戻すなど）は、日本語の名前を変えない。
+ *      面の文の入れ物が後から取りかえられても効くように、R.storyText() を呼ぶたびに付け直す（付いていれば何もしない）。
+ *   ② 訳語の表（LT.en）：日本語の面と章の名前 → 英語（L('第2章 港と鉱山') などで引く所）。7s9_names168.js の「Chapter 3: Protocol Cup」は Ch.3 Protocol Cup に。
+ *   ③ Hauler：表（LT.en・EN167 の表）の Howler・資料室の色の表（LIB143C）・機体名の直し（nm143）の出口・画面の文字（念のため）を Hauler に。
+ *   ⑤ 上の帯の窓（#stpop）の見出しは、英語のときだけ折り返しを許す（名前が単語ごとに縦に並ばないように）。
+ *   ④ このファイルより前に作られた画面（タイトルの「▶ 続きから」など）に残った日本語の面・章の名前は、英語表示のときだけ画面の文字を置きかえる（会話 #talk は触らない。日本語に戻すと元に戻す）。
+ * 元のファイルは変えない（このファイルを 7zzzzzzzzz_ls178.js より後に読ませるため 7zzzzzzzzzz_ の名前）。確かめ：node tools/ui_en179.js
+ */
+var EN179={on:!/[?&]en179=0(&|$)/.test(typeof location!=='undefined'?location.search||'':''),
+  /* 章の名前（2a） */
+  CH:{1:'Ch.1 First Job',2:'Ch.2 Harbor & Mine',3:'Ch.3 Protocol Cup',4:'Ch.4 Blank'},
+  /* 面の名前（1a・設定事典の「おすすめ」＝決定） */
+  ST:{'1-1':'Place, Then Shoot','1-2':'Target to the Side','1-3':'Too Far? Walk!','1-4':'Incoming Turret','1-5':'Circling Gunner','1-6':'Border Turret',
+    '2-1':'Two Turrets','2-2':'Retreating Gunner','2-3':'Brawling Sentry','2-4':'Pillar Standoff','2-5':'Crab Takes Aim','2-6':'The Mine Gatekeeper',
+    '3-1':'Enter the Polar','3-2':'Final: Leo\'s Dart','3-3':'Cup Final: 1v1','3-4':'Teaming Up with Leo','3-5':'Two Mechs, One Board','3-6':'Leo\'s Protocol',
+    '4-1':'Forest Patrol','4-2':'The Gun in the Back','4-3':'Enter the Blanks','4-4':'Three Red Darts','4-5':'Pincer Attack','4-6':'Guard the Recorder'},
+  W0:'Howler',W1:'Hauler',n:{st:0,ch:0,lt:0,hw:0}};
+(function(){
+  if(!EN179.on||typeof R==='undefined'||!R.STORY_TEXT||!R.STORY_TEXT.ja)return;
+  var en=function(){return typeof LANG!=='undefined'&&LANG!=='ja';};
+  /* ① getter を付ける（o の name を、英語表示のとき e にする） */
+  var J0={};/* はじめに付けたときの日本語（英語の名前が入った入れ物に取りかえられたときに使う） */
+  function hook(o,e,key){if(!o||typeof o!=='object')return 0;var d=Object.getOwnPropertyDescriptor(o,'name');if(d&&d.get&&d.get.en179)return 0;if(!d||!d.configurable)return 0;
+    var ja=o.name;if(ja===e&&J0[key]!=null)ja=J0[key];if(J0[key]==null)J0[key]=ja;var g=function(){return en()?e:ja;};g.en179=1;
+    Object.defineProperty(o,'name',{configurable:true,enumerable:true,get:g,set:function(v){if(v!==e)ja=v;}});return 1;}
+  function ensure(){var T=R.STORY_TEXT.ja,k;if(!T)return;
+    if(T.st)for(k in EN179.ST)if(T.st[k])EN179.n.st+=hook(T.st[k],EN179.ST[k],'st'+k);
+    if(T.ch)for(k in EN179.CH)if(T.ch[k])EN179.n.ch+=hook(T.ch[k],EN179.CH[k],'ch'+k);}
+  EN179.ensure=ensure;
+  /* 日本語の名前（いまの日本語。テスト・表に使う） */
+  EN179.ja=function(){var T=R.STORY_TEXT.ja,o={st:{},ch:{}},k,d;
+    for(k in EN179.ST){d=T.st[k]&&Object.getOwnPropertyDescriptor(T.st[k],'name');if(d)o.st[k]=d.get?(function(x){var l=LANG;LANG='ja';try{return x.name;}finally{LANG=l;}})(T.st[k]):d.value;}
+    for(k in EN179.CH){d=T.ch[k]&&Object.getOwnPropertyDescriptor(T.ch[k],'name');if(d)o.ch[k]=d.get?(function(x){var l=LANG;LANG='ja';try{return x.name;}finally{LANG=l;}})(T.ch[k]):d.value;}
+    return o;};
+  ensure();
+  if(typeof R.storyText==='function'&&!R.storyText.en179){var st0=R.storyText,f=function(){try{ensure();}catch(e){}return st0.apply(this,arguments);};f.en179=1;R.storyText=f;}
+  /* ② 訳語の表 */
+  if(typeof LT!=='undefined'){LT.en=LT.en||{};var J=EN179.ja(),k;
+    for(k in J.st)if(J.st[k]){LT.en[J.st[k]]=EN179.ST[k];EN179.n.lt++;}
+    for(k in J.ch)if(J.ch[k]){LT.en[J.ch[k]]=EN179.CH[k];EN179.n.lt++;}
+    /* 前の版の言い方（47_story.js の元の名前・7l_blind156.js の前の 2-2）も */
+    LT.en['下がる砲撃機（近ければ飛びかかる）']=EN179.ST['2-2'];
+    /* 体験版の「第2章 予告」の帯：名前（Ch.2 …）に番号が入るので「Preview: Ch.2 Harbor & Mine」 */
+    if(!Object.prototype.hasOwnProperty.call(LT.en,'第2章 予告　{name}'))LT.en['第2章 予告　{name}']='Preview: {name}';
+    if(typeof NM168!=='undefined'&&NM168.S&&NM168.S['第3章 プロトコル杯'])NM168.S['第3章 プロトコル杯']=EN179.CH[3];
+  }
+  /* ③ Hauler */
+  var HW=/\bHowler\b/g,hw=function(s){return typeof s==='string'&&s.indexOf(EN179.W0)>=0?s.replace(HW,EN179.W1):s;};EN179.hw=hw;
+  function fixTables(){var n=0;
+    var fixObj=function(tb){if(!tb)return;for(var k in tb){var v=tb[k];if(typeof v==='string'){var w=hw(v);if(w!==v){tb[k]=w;n++;}}else if(v&&typeof v==='object')['t','s'].forEach(function(q){if(typeof v[q]==='string'){var w2=hw(v[q]);if(w2!==v[q]){v[q]=w2;n++;}}});}};
+    if(typeof LT!=='undefined')fixObj(LT.en);
+    try{if(typeof EN167!=='undefined'&&EN167.T)fixObj(EN167.T);}catch(e){}
+    try{if(typeof LIB143C!=='undefined')LIB143C.forEach(function(c){if(c[3]===EN179.W0){c[3]=EN179.W1;n++;}});}catch(e){}
+    if(typeof LTS!=='undefined')LTS=null;EN179.n.hw+=n;}
+  fixTables();
+  if(typeof window!=='undefined'&&typeof window.nm143==='function'&&!window.nm143.en179){var nm0=window.nm143,g=function(s){return hw(nm0.apply(this,arguments));};g.en179=1;window.nm143=g;}
+  /* 画面の文字（どこかで直接書かれた Howler のため。英語の画面だけ・#talk も含む） */
+  function fixNode(n){if(n.nodeType===3){var v=n.nodeValue;if(v&&v.indexOf(EN179.W0)>=0)n.nodeValue=hw(v);return;}
+    if(n.nodeType!==1||/^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(n.tagName))return;
+    if(n.title&&n.title.indexOf(EN179.W0)>=0)n.title=hw(n.title);
+    var w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT,null),x;while((x=w.nextNode())){var t=x.nodeValue;if(t&&t.indexOf(EN179.W0)>=0)x.nodeValue=hw(t);}}
+  function watch(){if(typeof MutationObserver==='undefined'||!document.body)return;fixNode(document.body);
+    new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='characterData')fixNode(m.target);else if(m.type==='attributes')fixNode(m.target);else m.addedNodes.forEach(fixNode);});})
+      .observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['title']});}
+  /* ④ 画面に残った日本語の面・章の名前（このファイルより前に作られた画面。例：タイトルの「▶ 続きから」）を英語に。英語表示だけ・会話（#talk）は触らない。日本語に戻すと元に戻す */
+  var NJ=null,orig=[];
+  function nmPairs(){if(NJ)return NJ;var J=EN179.ja(),a=[],k;for(k in J.st)if(J.st[k])a.push([J.st[k],EN179.ST[k]]);for(k in J.ch)if(J.ch[k])a.push([J.ch[k],EN179.CH[k]]);
+    a.sort(function(x,y){return y[0].length-x[0].length;});NJ=a;return a;}
+  function subNm(v){if(!v)return v;var t=v;nmPairs().forEach(function(p){if(t.indexOf(p[0])>=0)t=t.split(p[0]).join(p[1]);});return t;}
+  EN179.subNm=subNm;
+  function inTalk(e){return !!(e&&e.closest&&e.closest('#talk,script,style,textarea,input'));}
+  function fixNm(n){if(!en())return;if(n.nodeType===3){if(inTalk(n.parentElement))return;var v=n.nodeValue,w=subNm(v);if(w!==v){orig.push([n,v,null]);n.nodeValue=w;}return;}
+    if(n.nodeType!==1||inTalk(n))return;var all=[n].concat([].slice.call(n.querySelectorAll('[title],[aria-label]')));
+    all.forEach(function(e){['title','aria-label'].forEach(function(at){var v=e.getAttribute&&e.getAttribute(at);if(!v||inTalk(e))return;var w=subNm(v);if(w!==v){orig.push([e,v,at]);e.setAttribute(at,w);}});});
+    var tw=document.createTreeWalker(n,NodeFilter.SHOW_TEXT,null),x;while((x=tw.nextNode())){if(inTalk(x.parentElement))continue;var a=x.nodeValue,b=subNm(a);if(a!==b){orig.push([x,a,null]);x.nodeValue=b;}}
+    if(orig.length>4000)orig=orig.filter(function(q){return q[0].isConnected;});}
+  function restoreNm(){for(var i=orig.length-1;i>=0;i--){var q=orig[i];try{if(q[2])q[0].setAttribute(q[2],q[1]);else q[0].nodeValue=q[1];}catch(e){}}orig=[];}
+  function watchNm(){if(typeof MutationObserver==='undefined'||!document.body)return;fixNm(document.body);
+    new MutationObserver(function(ms){if(!en())return;ms.forEach(function(m){if(m.type==='characterData')fixNm(m.target);else if(m.type==='attributes')fixNm(m.target);else m.addedNodes.forEach(fixNm);});})
+      .observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['title','aria-label']});}
+  function hookLang(){if(typeof langSet!=='function'||langSet.en179)return;var ls0=langSet,f=function(l){var was=LANG;NJ=null;if(l==='ja'&&was!=='ja')restoreNm();var r=ls0.apply(this,arguments);if(LANG!=='ja')fixNm(document.body);return r;};f.en179=1;langSet=f;}
+  /* ⑤ 上の帯を押して開く窓（#stpop）の見出し：英語の名前は単語で折り返して縦に細長くなったので、英語のときは種類（small）を次の行へ回す */
+  function css(){if(document.getElementById('en179css'))return;var c=document.createElement('style');c.id='en179css';
+    c.textContent='body.lang-en #stpop .sp1{flex-wrap:wrap;row-gap:2px}body.lang-en #stpop .sp1 b{flex:1 1 auto;min-width:0}';document.head.appendChild(c);}
+  function start(){fixTables();ensure();css();watch();watchNm();hookLang();}
+  if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else setTimeout(start,0);}
 })();
 })();
 </script>
