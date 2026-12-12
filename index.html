@@ -1945,7 +1945,7 @@ body.pc:not(.pgall).pg-robo #motions{display:grid;grid-template-columns:repeat(6
 <div id="shell">
 <aside id="side" aria-label="メニュー" data-l-aria>
   <div class="brand"><button id="navtog" data-nav="toggle" title="メニューを開く・たたむ" data-l-title aria-label="メニューを開く・たたむ" data-l-aria aria-expanded="true"><i></i><i></i><i></i></button>
-    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.177（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
+    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.178（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
   <nav id="pages" aria-label="ページ" data-l-aria>
     <button data-nav="story" id="nav-story" class="stog" title="ストーリー中と自由に組むを切りかえる" data-l-title><i data-ni="story"></i><span>ストーリー</span></button>
     <button data-pg="story" id="nav-stlist" class="sub" title="ストーリーの面の一覧：面を選んで始める" data-l-title><i data-ni="list"></i><span data-l>面を選ぶ</span></button>
@@ -21972,6 +21972,7 @@ function rescueSkip(id){var sy=st.story,i=storyIdx(id),s=R.storyStage(id),nx=R.S
  *   いちばん上の版が、画面の上の版の表示（page.html の「試作 vX」）と同じになるようにする（build.js が確かめる）
  * 見た版は端末に保存（localStorage の robo_seen_ver）。自動のテスト（Playwright など navigator.webdriver のとき）は自動で出さない（ほかの画面の確かめのじゃまをしないため） */
 var CHANGES=[
+{v:'v0.178',d:'2026-12-12',l:['ストーリーをまだ始めていない人のタイトルは「ストーリーをはじめる」に','ストーリー中の挑戦状の画面の説明を1行に（くわしくは開いて読める）','2-2 ではパレットの判断チップと動作命令の2つの分類を開いたままに。分類は押した所だけ開け閉め','実戦2 を少し難しく（一言どおり 86→78%、★2）']},
 {v:'v0.177',d:'2026-12-12',l:['ページを開き直しても、最後に負けたときの直し方と「直す所を見る」が戻るように','実戦の直す画面と自由に組むの画面で、どの盤面を直しているかが分かるように。「前回の相手で試す」は直前の実戦の相手で練習','1章をクリアした人には、開き直したあとでもキットの手紙が届くように','試合中の Enter で画面が止まらないように。挑戦状のおすすめは並びを固定し、1対1 なら1機の絵','つながらない所にチップを置いたら一言、Delete で消せるように']},
 {v:'v0.176',d:'2026-12-12',l:['1章をまだ遊んでいない人も、実戦を 1-6 の答えの盤面から始め、一言どおりに直して勝てるように','実戦の見本を少し弱めた（奥の手として 70% 前後）','挑戦状のおすすめ3チームに、それぞれ違う説明','返された挑戦状で「ストーリーの盤面」と「自分のチーム」が同じなら1つにまとめ、違うなら違う所を一言で','カードの絵が「描いています…」のまま止まらないように。1-4 の指・1-2 の数字の欄を見やすく']},
 {v:'v0.175',d:'2026-12-12',l:['返された挑戦状の直し方に、置けないチップが出ないように。自分の盤面で負けたら「この相手と試していちばん勝てた1か所」を出す','ジャンプが2枚あるときは「2枚とも」か「点線の1枚」かを示すように','チップを選んだままパレットを押すと「置きかえますか？」と聞くように','実戦3・4 で直しを全部入れても負けたら「もう一手」を出すように','実戦カードの一言を短く。時間切れの判定のわけを1行で']},
@@ -37326,6 +37327,94 @@ if(typeof ED_FRIEND==='undefined'||!ED_FRIEND)RE177.on=false;
     '#re177tip.on{opacity:1}'].join('\n');
   document.head.appendChild(cs);
   window.__re177=RE177;
+})();
+
+/* ---- v0.178 作業（team/v178a・ブラインド9回目の残り：迷い7・9・10 と実戦2 の数字）。つまみ LS178・URL ?ls178=0 で off（＝v0.177 と同じ） ----
+ *  元のファイルは変えず、外から包む（7zzzzzzzz_re177.js より後に読ませるため 7zzzzzzzzz_ の名前）。体験版（ED_FRIEND）だけ。確かめ：node tools/ui_ls178.js
+ *  1 迷い7：ストーリーをまだ遊んでいないのに、タイトルに「▶ 続きから ストーリー 1-1」
+ *    原因：タイトルの「はじめて」（titleFirst）は「一度タイトルのボタンを押した（UI74.hello）」でも外れる。友だち役は「✉ 挑戦状を受ける」から入ったので、
+ *      ストーリーは1回も遊んでいないのに 2回目から「続きから」になった
+ *    → ストーリーを始めていなければ（storyStarted が false）、タイトルの大きいボタンは「ストーリーをはじめる」（1-1 から　置いて、撃つ）で光らせる
+ *  2 迷い9：ストーリー中に対戦のページ（挑戦状）を開くと、上に3行の長い説明（ストーリー中は相手・人数…抜けるには…）
+ *    → 1行「📖 ストーリー 1-6 中：相手・人数・フィールドは面で決まります（自由に選ぶにはストーリーから抜ける）」＋「くわしく ▾」（押すと今までの全文）
+ *  3 迷い10：パレットの分類（動作命令・判断チップ…）は1つしか開かず、別の分類を開くと前の分類が閉じて、チップの場所が毎回ずれた（2-2 は 敵の位置＝判断チップ と 格闘＝動作命令 の両方を使う）
+ *    → 見出しを押したときは、その分類だけを開く・閉じる（ほかは閉じない）。案内が開くとき（palSet(id,true)）は今までどおり
+ *      2-2 に入ったら、使う2つ（判断チップ・動作命令）だけをはじめから開いておく。2-2 では案内が分類を開くときも、開いている分類を閉じない
+ *  4 実戦2（D3・白の格闘）：一言どおり 86％ で実戦1（89％）とほぼ同じ → 相手の白の追いかけ（mv.follow）0.25→LS178.FOL（向き直り mv.turn は 0.13 のまま）
+ *    200戦（画面と同じ duelBegin・種 ((i+1)×2654435761) mod 1e9）：mv.follow 0.25 86％・0.24 81・0.23 78・0.22 73・0.215 65・0.2 62・0.15 24（1-6 のままはどれも 4〜7％）
+ *      ほかに試したもの：向き直り mv.turn 0.132〜0.138 は 87〜90（0.14 で崖）・装甲 arm は判定勝ちになるだけで変わらない・mv.mul 0.95 は 80 だが 1-6 のまま 17・sp.rg 140 は 86・mv.fwd 2.8 は 89
+ *    奥の手の見本（紫）は白が追いかけにくくなった分 71→81 に上がるので、見本で出たときの相手の固さ（BL176.SMP.D3.d）0.7→LS178.SMP（200戦 76）
+ * ---- */
+var LS178={on:!/[?&]ls178=0(&|$)/.test(typeof location!=='undefined'?location.search||'':''),
+  FOL:0.23,SMP:0.65,WIN:8,STAR:2,OPEN:{'2-2':['cond','act']},key:'robo_ls178pal',
+  n:{tt:0,foe:0,pal:0,auto:0}};
+if(typeof ED_FRIEND==='undefined'||!ED_FRIEND)LS178.on=false;
+(function(){if(!LS178.on||typeof R==='undefined')return;
+  var EN={
+    'ストーリーをはじめる':'Start the story',
+    '📖 ストーリー {id} 中：相手・人数・フィールドは面で決まります':'📖 In Story {id}: the opponent, team size and field are set by the stage',
+    'くわしく ▾':'More ▾','とじる ▴':'Close ▴'};
+  try{if(typeof LT!=='undefined'&&LT.en)for(var k in EN)if(!Object.prototype.hasOwnProperty.call(LT.en,k))LT.en[k]=EN[k];if(typeof LTS!=='undefined')LTS=null;}catch(e){}
+
+  /* ---- 1：まだストーリーを始めていない人のタイトル ---- */
+  function notYet(){try{return typeof storyStarted==='function'&&!storyStarted();}catch(e){return false;}}
+  function ttFix(){try{if(!notYet())return;var b=$('tt-story');if(!b)return;var id=typeof ttlNextId==='function'?ttlNextId():null;if(!id)return;
+      var bb=b.querySelector('b'),sm=b.querySelector('small');if(bb)bb.textContent=L('ストーリーをはじめる');
+      if(sm)sm.textContent=L('{id} から　{name}',{id:id,name:storyStageName(id)});b.classList.add('glow');LS178.n.tt++;}catch(e){}}
+  LS178.ttFix=ttFix;
+  if(typeof titleBuild==='function'){var tb0=titleBuild;titleBuild=function(){var r=tb0.apply(this,arguments);ttFix();return r;};}
+  ttFix();setTimeout(ttFix,0);
+
+  /* ---- 2：ストーリー中の対戦のページの説明は1行（くわしくで全文） ---- */
+  var foeOpen=false;
+  function foeFix(){try{var sf=$('stfoe');if(!sf||sf.classList.contains('hide'))return;var cur=st.story&&st.story.cur;if(!cur)return;
+      var full=sf.querySelector('.ls178full');var txt=full?full.textContent:sf.textContent;if(!txt)return;
+      var key=cur+'|'+LANG+'|'+txt;if(sf.dataset.ls178===key&&sf.querySelector('.ls178s'))return;
+      sf.dataset.ls178=key;sf.innerHTML='';sf.classList.add('ls178');
+      var s=el('span','ls178s',L('📖 ストーリー {id} 中：相手・人数・フィールドは面で決まります',{id:cur}));sf.appendChild(s);
+      var b=el('button','ls178m',foeOpen?L('とじる ▴'):L('くわしく ▾'));b.type='button';b.id='ls178more';b.setAttribute('aria-expanded',foeOpen?'true':'false');
+      var f=el('span','ls178full'+(foeOpen?'':' hide'),txt);
+      b.onclick=function(e){e.stopPropagation();foeOpen=!foeOpen;try{edSnd('pick');}catch(x){}f.classList.toggle('hide',!foeOpen);b.textContent=foeOpen?L('とじる ▴'):L('くわしく ▾');b.setAttribute('aria-expanded',foeOpen?'true':'false');};
+      sf.appendChild(b);sf.appendChild(f);LS178.n.foe++;}catch(e){}}
+  LS178.foeFix=foeFix;
+  if(typeof renderStory==='function'){var rs0=renderStory;renderStory=function(){var sf=$('stfoe');if(sf&&sf.dataset)delete sf.dataset.ls178;var r=rs0.apply(this,arguments);foeFix();return r;};}
+  if(typeof setPage==='function'){var sp0=setPage;setPage=function(){var r=sp0.apply(this,arguments);try{foeFix();}catch(e){}return r;};}
+  setTimeout(foeFix,0);
+
+  /* ---- 3：パレットの分類は1つずつ開け閉め（ほかは閉じない） ---- */
+  var M=null;
+  function ld(){if(M)return M;M=[];try{var a=JSON.parse(localStorage.getItem(LS178.key)||'null');if(Array.isArray(a))M=a.filter(function(x){return typeof x==='string'&&x;});}catch(e){}
+    if(!M.length&&typeof palOpen!=='undefined'&&palOpen)M=[palOpen];return M;}
+  function sv(){try{localStorage.setItem(LS178.key,JSON.stringify(M));}catch(e){}}
+  function has(id){return ld().indexOf(id)>=0;}
+  function o22(){try{return !!LS178.OPEN[st.story&&st.story.cur||''];}catch(e){return false;}}
+  LS178.open=function(){return ld().slice();};
+  if(typeof palSet==='function'){var ps0=palSet;palSet=function(id,keep){ld();
+      if(keep){var r=ps0.apply(this,arguments);if(o22()){if(id&&M.indexOf(id)<0)M.push(id);}else M=palOpen?[palOpen]:[];sv();return r;}/* 案内が開くとき：今までどおり（その分類だけ）。2-2 は開いている分類を閉じない */
+      var i=M.indexOf(id);if(i>=0)M.splice(i,1);else if(id)M.push(id);LS178.n.pal++;
+      palOpen=M.length?M[M.length-1]:'';try{localStorage.setItem('robo_pal',palOpen);}catch(e){}sv();};}
+  function mark(){try{ld();[].forEach.call(document.querySelectorAll('#palette .pcat[data-cat],#tpllist .pcat[data-cat],.pcat[data-cat=tpl],.pcat[data-cat=grp2]'),function(w){var c=w.dataset.cat,id=c==='grp2'?'grp':c,on=has(id);
+        if(w.classList.contains('open')!==on)w.classList.toggle('open',on);var h=w.querySelector(':scope>.pch');if(h)h.setAttribute('aria-expanded',on?'true':'false');});}catch(e){}}
+  LS178.mark=mark;
+  if(typeof renderPalette==='function'){var rp0=renderPalette;renderPalette=function(){auto();var r=rp0.apply(this,arguments);mark();return r;};}
+  if(typeof renderTplList==='function'){var rt0=renderTplList;renderTplList=function(){var r=rt0.apply(this,arguments);mark();return r;};}
+  // 2-2 に入ったら、使う分類を開いておく（入るたびに1回）
+  var autoAt='';
+  function auto(){try{var cur=st.story&&st.story.cur||'';if(cur===autoAt)return;autoAt=cur;var o=LS178.OPEN[cur];if(!o)return;ld();
+      M=o.slice();palOpen=M[M.length-1];sv();LS178.n.auto++;}catch(e){}}/* 使う分類だけを開く（ほかは閉じて、2つとも画面に入るように） */
+
+  /* ---- 4：実戦2（D3）の白の追いかけ ---- */
+  try{var d3=R.DUELS.filter(function(x){return x.id==='D3';})[0];
+    if(d3&&!d3._ls178){d3._ls178=1;var r=JSON.parse(JSON.stringify(d3.rule||{}));r.fbn=r.fbn||{};r.fbn.brawl=Object.assign({},r.fbn.brawl||{},{'mv.follow':LS178.FOL});if(r.smp176&&r.smp176.d!=null)r.smp176.d=LS178.SMP;d3.rule=r;}
+    if(typeof TR172!=='undefined'&&TR172.WIN)TR172.WIN.D3=LS178.WIN;if(typeof DF173!=='undefined'&&DF173.WIN)DF173.WIN.D3=LS178.WIN;
+    if(typeof TRIAL_STAR!=='undefined')TRIAL_STAR.D3=LS178.STAR;}catch(e){}
+
+  var cs=document.createElement('style');cs.id='ls178css';cs.textContent=[
+    '#stfoe.ls178{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}',
+    '#stfoe .ls178m{width:auto;margin:0;padding:1px 8px;font-size:12px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--acc);cursor:pointer}',
+    '#stfoe .ls178full{flex:1 1 100%;display:block;font-size:12px;opacity:.85}#stfoe .ls178full.hide{display:none}'].join('\n');
+  document.head.appendChild(cs);
+  window.__ls178=LS178;
 })();
 })();
 </script>
