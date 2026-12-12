@@ -1945,7 +1945,7 @@ body.pc:not(.pgall).pg-robo #motions{display:grid;grid-template-columns:repeat(6
 <div id="shell">
 <aside id="side" aria-label="メニュー" data-l-aria>
   <div class="brand"><button id="navtog" data-nav="toggle" title="メニューを開く・たたむ" data-l-title aria-label="メニューを開く・たたむ" data-l-aria aria-expanded="true"><i></i><i></i><i></i></button>
-    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.176（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
+    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.177（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
   <nav id="pages" aria-label="ページ" data-l-aria>
     <button data-nav="story" id="nav-story" class="stog" title="ストーリー中と自由に組むを切りかえる" data-l-title><i data-ni="story"></i><span>ストーリー</span></button>
     <button data-pg="story" id="nav-stlist" class="sub" title="ストーリーの面の一覧：面を選んで始める" data-l-title><i data-ni="list"></i><span data-l>面を選ぶ</span></button>
@@ -21972,6 +21972,7 @@ function rescueSkip(id){var sy=st.story,i=storyIdx(id),s=R.storyStage(id),nx=R.S
  *   いちばん上の版が、画面の上の版の表示（page.html の「試作 vX」）と同じになるようにする（build.js が確かめる）
  * 見た版は端末に保存（localStorage の robo_seen_ver）。自動のテスト（Playwright など navigator.webdriver のとき）は自動で出さない（ほかの画面の確かめのじゃまをしないため） */
 var CHANGES=[
+{v:'v0.177',d:'2026-12-12',l:['ページを開き直しても、最後に負けたときの直し方と「直す所を見る」が戻るように','実戦の直す画面と自由に組むの画面で、どの盤面を直しているかが分かるように。「前回の相手で試す」は直前の実戦の相手で練習','1章をクリアした人には、開き直したあとでもキットの手紙が届くように','試合中の Enter で画面が止まらないように。挑戦状のおすすめは並びを固定し、1対1 なら1機の絵','つながらない所にチップを置いたら一言、Delete で消せるように']},
 {v:'v0.176',d:'2026-12-12',l:['1章をまだ遊んでいない人も、実戦を 1-6 の答えの盤面から始め、一言どおりに直して勝てるように','実戦の見本を少し弱めた（奥の手として 70% 前後）','挑戦状のおすすめ3チームに、それぞれ違う説明','返された挑戦状で「ストーリーの盤面」と「自分のチーム」が同じなら1つにまとめ、違うなら違う所を一言で','カードの絵が「描いています…」のまま止まらないように。1-4 の指・1-2 の数字の欄を見やすく']},
 {v:'v0.175',d:'2026-12-12',l:['返された挑戦状の直し方に、置けないチップが出ないように。自分の盤面で負けたら「この相手と試していちばん勝てた1か所」を出す','ジャンプが2枚あるときは「2枚とも」か「点線の1枚」かを示すように','チップを選んだままパレットを押すと「置きかえますか？」と聞くように','実戦3・4 で直しを全部入れても負けたら「もう一手」を出すように','実戦カードの一言を短く。時間切れの判定のわけを1行で']},
 {v:'v0.174',d:'2026-12-12',l:['実戦ごとに盤面を分けた（どの実戦も 1-6 の盤面から始まり、直した盤面はその実戦だけに残る）','実戦3・4 を作り直し。自分の盤面に1〜2手の直しで勝てる形に（見本は奥の手）','自分で直して勝つと「自分の直しで勝った！」と直した所を出すように','キットの挑戦状の直し方を段で（撃つ数→ジャンプ→弾の位置）。挑戦状は自分の盤面で作るのが基本に','負けたあとは「直す所を見る」を大きく、同じ働きのボタンをまとめた。2-2 のダブルクリックを開きやすく']},
@@ -37056,6 +37057,275 @@ if(typeof ED_FRIEND==='undefined'||!ED_FRIEND)BL176.on=false;
     'body.gd138off #chiped input.ghl{background:inherit!important;color:inherit!important;font-weight:inherit!important;font-size:inherit!important}'].join('\n');
   document.head.appendChild(cs);
   try{if($('duel')&&typeof renderDuel==='function')renderDuel();}catch(e){}
+})();
+
+/* ---- v0.177 作業（team/v177a・ブラインド9回目 v0.176 楽しさ 4/5 の直し）。つまみ RE177・URL ?re177=0 で off（＝v0.176 と同じ） ----
+ *  元のファイルは変えず、外から包む（7zzzzzzz_bl176.js より後に読ませるため 7zzzzzzzz_ の名前）。体験版（ED_FRIEND）だけ。確かめ：node tools/ui_re177.js
+ *  テスターはセーブを残すため数分ごとにページを開き直していた。ふつうの人もタブを閉じて後で戻るので、開き直しで消える所を直す
+ *  1 開き直すと「直す所を見る」の案内が消える（もう一度戦って負けないと戻れない）
+ *    → 最後の負けの「直し方」（負けた理由・直し方の文・直す所）を端末に覚える（robo_re177。実戦・挑戦状・キットの手紙・ストーリー）。
+ *      開き直したあと（前のページで負けたもの）、直す画面（チップ配置の右の列の上）に一言と「直す所を見る ▶」。タイトルにも小さく1つ。
+ *      押すと、その試合の場面に戻して（実戦＝その実戦の盤面・挑戦状＝カードを読み直して同じ相手・ストーリー＝その面）、結果の画面の「直す所を見る ▶」と同じ所へ。
+ *      結果の画面の「直す所を見る」（7q_verdict158.js の vd158Go）は決着した試合（S）を見るので、そのときだけ試合の形だけの S・RP を貸す。
+ *      同じ相手に勝ったら消す。挑戦状でおすすめを写して直し始めたら、覚えたチームを「自分のチーム」に書きかえる（開き直したあと、写し直して直した所を消さないように）
+ *  2 自由に組むで直しても実戦の盤面とは別で反映されない／「前回の相手で試す」の相手が「黄・的」
+ *    原因：開き直すと実戦は外れて（DU174：入る前の盤面に戻す）、自由に組むの盤面になる。チップ配置の見た目は同じなので、実戦の盤面を直していると思った
+ *    → 実戦の直す画面：右の列の黄色い欄の1行目と上の帯を「実戦1 の盤面を直しています」に。
+ *      自由に組むの直す画面（前に実戦をしていたとき）：「自由に組むの盤面です（実戦1 の盤面とは別）」とちがう所を一言・「実戦1 の盤面にもどる ▶」。
+ *      「▶ 前回の相手で試す」は直前の実戦の相手（練習。実戦の記録・★には入らない）。ほかの相手を選んだら、いつもどおり
+ *  3 1章のあと届く手紙（キット）が出なかった
+ *    原因：手紙は「1-6 に勝つ → 結果の『1章のおわりへ ▶』→ 1章のおわりの会話 → 章クリアの窓 → 順位表 → 手紙」の流れの中でしか出ない（7t_firstch162.js）。
+ *      テスターは 1-6 の結果のあと開き直したので、流れが始まらず（st.story.seen に out1・rk163_1・fc162 がない）、手紙の印もつかないまま。
+ *      ほかにも、順位表から対戦へ行く・お知らせ待ちの間に閉じると、手紙を見ないまま「届いた」の印（fc162）がつく
+ *    → 1-6 をクリアしていて、手紙をまだ見ていなければ（印 fc162s＝手紙の窓が出た。この版から付ける）、開いたあと落ち着いたとき（タイトル・会話・窓が閉じている）に手紙を出す。
+ *      前の版で「届いた」になっていた人は見たものとする。「あとで」を押しても対戦の「✉ 挑戦状」のタブに残る（今までどおり）
+ *  4 挑戦状の試合で結果が出る前に Enter を押すと、試合が止まるだけ
+ *    原因：試合の下の「止める／動かす」などのボタンに残っていた選択（フォーカス）に Enter が届き、押したことになっていた
+ *    → 試合中（決着前）の Enter はボタンに届けず、「試合中です。早送りは ＋ キー（×2・×4）」の一言。決着して結果が出るまでの間の Enter も待つ（結果が出たら今までどおり）
+ *  5 挑戦状を受ける窓：1対1 なのにおすすめの絵が3機・2回目から「自分のチーム」が上に増えて並びがずれる
+ *    → 1対1 なら出る1機だけの絵に（チームも出る機体だけ）。「自分のチーム」はいちばん下に（おすすめ3つの位置が回によって変わらない）
+ *  6 パレットのチップを押すと、選んでいた空きマス（START から離れたマス）に置かれ、Delete でも消えない
+ *    原因：空きマスを選んでいるときにパレットを押すとそのマスに置き、選んでいない状態に戻す（v0.89）。選んでいないので Delete が効かない
+ *    → そのマスが START からつながらなければ「つながっていません」の一言。置いた直後は Delete・Backspace で、置いたチップを消せる
+ * ---- */
+var RE177={on:!/[?&]re177=0(&|$)/.test(typeof location!=='undefined'?location.search||'':''),key:'robo_re177',
+  sess:Date.now().toString(36)+Math.random().toString(36).slice(2,6),wait:600,
+  n:{snap:0,clear:0,go:0,box:0,free:0,last:0,letter:0,enter:0,del:0,ng:0,opts:0}};
+if(typeof ED_FRIEND==='undefined'||!ED_FRIEND)RE177.on=false;
+(function(){if(!RE177.on||typeof R==='undefined')return;
+  function isT(id){return !!id&&typeof TRIAL_DUELS!=='undefined'&&TRIAL_DUELS.indexOf(id)>=0;}
+  function bat(){return typeof inBattle!=='undefined'&&inBattle;}
+  function ld(){var o=null;try{o=JSON.parse(localStorage.getItem(RE177.key)||'null',rev);}catch(e){o=null;}if(!o||typeof o!=='object'||o.v!==1)o={v:1,rec:null,last:null};return o;}
+  function sv(o){try{localStorage.setItem(RE177.key,JSON.stringify(o,rep));}catch(e){}}
+  function rep(k,v){return v instanceof RegExp?{__re:v.source,f:v.flags}:v;}
+  function rev(k,v){if(v&&typeof v==='object'&&typeof v.__re==='string'){try{return new RegExp(v.__re,v.f||'');}catch(e){return null;}}return v;}
+  RE177.load=ld;RE177.save=sv;
+
+  var EN={
+    '実戦 {n} の盤面を直しています':'Editing the board for Battle {n}',
+    '✎ {d}の盤面を直しています':'✎ Editing the board for {d}',
+    '前回の負け（{d}）の直し方':'How to fix your last loss ({d})',
+    '直す所を見る ▶':{t:'Show what to fix ▶',s:'Show fix ▶'},
+    '🛠 自由に組むの盤面です（{d} の盤面とは別）':'🛠 This is the Free Build board (separate from the {d} board)',
+    'ちがう所：{x}':'Differences: {x}','中身は同じです。ここで直しても {d} の盤面には入りません':'Same contents. Changes here do not go into the {d} board',
+    '「▶ 前回の相手で試す」は {d} の相手と練習（実戦の記録・★には入りません）':'"▶ Try last opponent" practices against the {d} opponent (not recorded, no ★)',
+    '{d} の盤面にもどる ▶':'Back to the {d} board ▶',
+    '{d} の盤面で直す所を見る ▶':'Show what to fix on the {d} board ▶',
+    '挑戦状「{n}」':'Challenge "{n}"','キットの挑戦状':'Kit\'s challenge','ストーリー {s}':'Story {s}',
+    '✎ 前回の負けの直し方（{d}）▶':'✎ How to fix your last loss ({d}) ▶',
+    '挑戦状を読み直せませんでした':'Could not reread the challenge',
+    '練習：{d} の相手（自由に組むの盤面。実戦の記録・★には入りません）':'Practice: the {d} opponent (Free Build board; not recorded, no ★)',
+    '{d} の相手（練習）':'{d} opponent (practice)',
+    '試合中です。早送りは ＋ キー（×2・×4）':'Match in progress. Fast-forward with the + key (×2, ×4)',
+    'つながっていません（START から矢印が届いていないので動きません）。Delete で消せます':'Not connected (no arrow reaches it from START, so it won\'t run). Press Delete to remove it',
+    '置いたチップを消しました':'Removed the chip you placed',
+    '★おすすめは、チップを組んだことがない人向け。いちばん下が自分のチーム':'★ Recommended teams are for players who haven\'t built chips yet. Your own team is at the bottom',
+    '★おすすめは、チップを組んだことがない人向け':'★ Recommended teams are for players who haven\'t built chips yet'};
+  try{if(typeof LT!=='undefined'&&LT.en)for(var k in EN)if(!Object.prototype.hasOwnProperty.call(LT.en,k))LT.en[k]=EN[k];if(typeof LTS!=='undefined')LTS=null;}catch(e){}
+  function T(s,o){var v=L(s,o);return typeof v==='string'?v:(v&&v.t)||s;}
+
+  /* ---- 1：最後の負けを覚える ---- */
+  function ctxNow(){if(typeof RP==='undefined'||!RP||RP.stub||RP.intro)return null;
+    if(RP.story)return {ctx:'story',sid:RP.story};
+    if(RP.ch158&&typeof CH158!=='undefined'&&CH158.cur){var c=CH158.cur;return {ctx:c.fc162?'kit':'ch',card:c.card||'',name:c.name||''};}
+    if(RP.duel&&isT(RP.duel))return {ctx:'duel',id:RP.duel};
+    if(RP.re177)return {ctx:'prac',id:RP.re177};
+    return null;}
+  function same(a,b){if(!a||!b||a.ctx!==b.ctx)return false;return a.ctx==='story'?a.sid===b.sid:a.ctx==='duel'?a.id===b.id:a.ctx==='kit'?true:a.card===b.card;}
+  function label(r){if(!r)return '';try{if(r.ctx==='duel'){var d=duelOf(r.id);return d?T('実戦 {n}',{n:duelNo(d)}):r.id;}}catch(e){}
+    return r.ctx==='kit'?T('キットの挑戦状'):r.ctx==='ch'?T('挑戦状「{n}」',{n:r.name}):r.ctx==='story'?T('ストーリー {s}',{s:r.sid}):'';}
+  function lastLabel(id){try{var d=duelOf(id);return d?T('実戦 {n}',{n:duelNo(d)}):'';}catch(e){return '';}}
+  RE177.label=label;
+  function enc(p){try{return R.encode(p);}catch(e){return null;}}
+  function goCopy(go){if(!go)return null;var g=JSON.parse(JSON.stringify(go,rep),rev);delete g.tr172;delete g.tr172p;return g;}
+  function snap(upd){try{if(typeof S==='undefined'||!S||!S.over||!RP)return;var c=ctxNow();if(!c)return;if(upd&&!RP._re177)return;RP._re177=1;
+      var D=ld(),w=S.winner,br=RP.segs.length>1;
+      if(c.ctx==='duel'){D.last=c.id;D.lastAt=Date.now();}
+      if(c.ctx==='prac'){sv(D);return;}
+      if(w===0&&!br&&c.ctx==='story'&&c.sid==='1-6'&&RE177.lt){RE177.lt.won=Date.now();RE177.lt.chain=false;}
+      if(w===0){if(!br&&D.rec&&same(D.rec,c)){D.rec=null;RE177.n.clear++;}sv(D);return;}
+      var t='',fix='',go=null;
+      if(c.ctx==='story'){var g=$('glose'),sp=g&&g.querySelector('span');fix=sp?sp.textContent:'';
+        if(c.sid==='1-6'&&typeof c1LoseWhy==='function'){var ww=null;try{ww=c1LoseWhy(RP.segs[0].mine[0],S);}catch(e){}if(ww&&ww.i>=0)go={c1:1,i:ww.i,lab:ww.lab||''};}}
+      else{var bx=$('vd158');if(!bx||!bx.isConnected){sv(D);return;}var rs=bx.querySelectorAll('.vdr>span');t=rs[0]?rs[0].textContent:'';fix=rs[1]?rs[1].textContent:'';
+        try{go=goCopy(VD.v&&VD.v.go);}catch(e){go=null;}}
+      if(!fix){sv(D);return;}
+      var r={ctx:c.ctx,t:t,fix:fix,go:go,sess:RE177.sess,at:Date.now()};
+      if(c.ctx==='duel')r.id=c.id;else if(c.ctx==='story')r.sid=c.sid;
+      else{r.card=c.card;r.name=c.name;var my=CH158.my||{};r.my={id:my.id||'own',name:my.name||'',sid:my.sid||null,team:(my.team||[]).map(enc).filter(Boolean)};}
+      D.rec=r;sv(D);RE177.n.snap++;}catch(e){}}
+  RE177.snap=snap;
+  if(typeof finish==='function'){var fn0=finish;finish=function(){var r=fn0.apply(this,arguments);try{snap();}catch(e){}return r;};}
+  if(typeof leaveBattle==='function'){var lb0=leaveBattle;leaveBattle=function(){try{snap(true);}catch(e){}return lb0.apply(this,arguments);};}
+  window.addEventListener('pagehide',function(){try{if(bat())snap(true);}catch(e){}});
+  // おすすめで負けて直しはじめた（写して自分のチームに）：覚えたチームを「自分のチーム」に
+  function toOwn(){try{var D=ld(),r=D.rec;if(!r||(r.ctx!=='ch'&&r.ctx!=='kit')||!r.my||typeof CH158==='undefined'||!CH158.fix)return;if(r.my.id==='fc162b'||r.my.id==='cf169s'||r.my.id==='own')return;
+      r.my={id:'own',name:T('自分のチーム'),sid:null,team:[]};sv(D);}catch(e){}}
+  document.addEventListener('click',function(e){var t=e.target&&e.target.closest?e.target.closest('#vd158go,#rquick,#goquick,#ch158fix'):null;if(t)setTimeout(toOwn,50);},true);
+
+  /* ---- 1：開き直したあと、覚えた負けの場面に戻して「直す所を見る」 ---- */
+  // 結果の「直す所を見る」（vd158Go）と同じ所へ。決着した試合（S）を見るので、形だけの S・RP を貸す
+  function stub(team,rp,fn){var S0=S,RP0=RP;var b=[0,1,2].map(function(k){return {tm:0,ti:k,i:k,prog:team[Math.min(k,team.length-1)]};});
+    S={bots:b,over:true,t:0,winner:1,stub:1};RP=rp||null;try{fn();}finally{S=S0;RP=RP0;}}
+  function chipGo(){if(bat())leaveBattle();if(typeof TTL!=='undefined'&&TTL.on)titleOpen(false);}
+  function fixOffCh(){try{if(typeof CH158!=='undefined'){CH158.fix=false;document.body.classList.remove('ch158fix');}if(typeof CF169!=='undefined')CF169.back=null;}catch(e){}}
+  function goDuel(r){chipGo();fixOffCh();if(typeof DUEL==='undefined'||DUEL.cur!==r.id){if(!duelPick(r.id,true))return;}
+    setPage('chip');renderEdit();var g=r.go;if(!g){return;}
+    stub(mineNow(),null,function(){vd158Go(g);});}
+  function goStory(r){chipGo();fixOffCh();try{if(typeof duelStop==='function')duelStop();}catch(e){}
+    if(!(st.story&&st.story.cur===r.sid)){if(typeof storyOpen==='function'&&!storyOpen(r.sid))return;storyEnter(r.sid,true);}
+    setPage('chip');renderEdit();if(r.go&&r.go.c1&&typeof c1LoseGo==='function')c1LoseGo(r.go.i,r.go.lab);}
+  function goCh(r){if(!r.card||typeof cardRead!=='function'){emsg(T('挑戦状を読み直せませんでした'));return Promise.resolve(false);}
+    return cardRead(r.card).then(function(c){if(!c){emsg(T('挑戦状を読み直せませんでした'));return false;}if(r.ctx==='kit')c.fc162=1;
+      chipGo();var my=r.my||{id:'own'},team;
+      if(my.id==='own'){team=null;try{team=mineNow().map(clone);}catch(e){}if(!team||!team.length)team=[clone(st.prog)];}
+      else team=(my.team||[]).map(function(x){return safeDecode(x);}).filter(Boolean);
+      if(!team.length)return false;
+      CH158.cur=c;CH158.my={id:my.id,name:my.name||T('自分のチーム'),sid:my.sid||undefined,team:team};
+      var rp={ch158:{name:c.name,user:c.user,my:my.name,rec:my.id!=='own'},segs:[{t:0,mine:team}],stub:1,end:0,hide:true,marks:[],foeTeam:c.team.map(function(q,k){return {name:R.robotName(q,k),prog:q};}),mode:c.team.length};
+      var g=r.go||{bi:0,o:-1};
+      stub(team,rp,function(){vd158Go(g);});
+      try{if(typeof CA170!=='undefined')CA170.v={t:r.t,fix:r.fix,go:g,c:c};}catch(e){}
+      try{if(my.id!=='fc162b'&&my.id!=='cf169s'&&typeof CF169!=='undefined'&&!(CF169.back&&CF169.back.c)){CH158.fix=true;document.body.classList.add('ch158fix');CF169.back={c:c,id:'own',name:T('自分のチーム')};}}catch(e){}
+      try{renderEdit();goUi();}catch(e){}return true;});}
+  function goRec(r){if(!r)return;RE177.n.go++;try{edSnd('pick');}catch(e){}boxOff();
+    if(r.ctx==='duel')return goDuel(r);if(r.ctx==='story')return goStory(r);return goCh(r);}
+  RE177.go=function(){return goRec(ld().rec);};
+
+  /* ---- 1・2：直す画面の一言（右の列の上・黄色い欄と同じ所） ---- */
+  function fixDone(r){try{if(r.ctx==='duel')return typeof tw128Done==='function'&&tw128Done(r.id,mineNow());}catch(e){}return false;}
+  function old(r){return !!r&&r.sess!==RE177.sess;}
+  function chFix(){return typeof CH158!=='undefined'&&!!(CH158.fix&&CH158.cur)||(typeof CF169!=='undefined'&&!!(CF169.back&&CF169.back.c));}
+  function boxOff(){var b=$('re177box');if(b)b.remove();}
+  function btn(t,fn,id){var b=el('button','btn go2 re177b',t);b.type='button';if(id)b.id=id;b.onclick=function(e){e.stopPropagation();fn();};return b;}
+  function freeDiff(id){try{var p=typeof topProg==='function'?topProg():st.prog,q=DU174.board(id);if(!p||!q)return null;var d=DU174.diffs(p,q);return d;}catch(e){return null;}}
+  function mount(b){var tabs=$('lbtabs');if(!tabs||!tabs.offsetParent){b.remove();return false;}if(b.parentNode!==tabs)tabs.appendChild(b);tabs.classList.add('tw128w');return true;}
+  function boxUi(){try{
+    var D=ld(),r=D.rec,pg=typeof page!=='undefined'?page:'';
+    // 実戦の直す画面：「実戦1 の盤面を直しています」＋（開き直したあと）前回の負けの「直す所を見る」
+    var h=$('tw128hint'),du=typeof duelOn==='function'?duelOn():null;
+    if(h&&du&&isT(du.id)&&pg==='chip'&&!bat()){var s=h.querySelector('small');var t1=T('✎ {d}の盤面を直しています',{d:typeof duelLabel==='function'?duelLabel(du):du.id});
+      if(s&&!s.classList.contains('re177h')){s.classList.add('re177h');}if(s&&s.textContent!==t1)s.textContent=t1;
+      var o=h.querySelector('.re177in');
+      if(r&&r.ctx==='duel'&&r.id===du.id&&old(r)&&r.go&&!fixDone(r)){if(!o){o=el('span','re177in');o.appendChild(el('small',null,T('前回の負け（{d}）の直し方',{d:label(r)})));o.appendChild(btn(T('直す所を見る ▶'),function(){goRec(ld().rec);},'re177go'));h.appendChild(o);}}
+      else if(o)o.remove();
+      var gs=$('gosub');if(gs){var g1=T('実戦 {n} の盤面を直しています',{n:duelNo(du)});if(gs.textContent!==g1){gs.textContent=g1;gs.title=g1;}}}
+    var want=null;
+    if(pg==='chip'&&!bat()&&!(typeof TTL!=='undefined'&&TTL.on)){
+      var so=typeof storyOn==='function'&&storyOn();
+      if(so){if(r&&r.ctx==='story'&&r.sid===st.story.cur&&old(r)&&r.go)want={k:'story',r:r};}
+      else if(!du&&!chFix()){
+        if(r&&old(r)&&r.ctx!=='story')want={k:'rec',r:r,last:r.ctx==='duel'?r.id:null};
+        else if(D.last&&isT(D.last)&&typeof DU174!=='undefined'&&DU174.on)want={k:'last',last:D.last};
+        if(want&&want.k==='rec'&&r.ctx!=='duel'&&D.last&&isT(D.last))want.last2=D.last;}}
+    var b=$('re177box');if(!want){if(b)b.remove();return;}
+    var dfx=want.last?freeDiff(want.last):null,key=JSON.stringify([want.k,want.r&&want.r.at,want.last,dfx,LANG]);
+    if(!b){b=el('div');b.id='re177box';b.setAttribute('role','note');}
+    if(b.dataset.key!==key){b.dataset.key=key;b.innerHTML='';
+      var lst=want.last||null;
+      if(lst){var dl=lastLabel(lst);b.appendChild(el('b',null,T('🛠 自由に組むの盤面です（{d} の盤面とは別）',{d:dl})));
+        var df=dfx;b.appendChild(el('span','re177l',df&&df.length?T('ちがう所：{x}',{x:df.slice(0,3).join('・')}):T('中身は同じです。ここで直しても {d} の盤面には入りません',{d:dl})));
+        b.appendChild(el('span','re177l re177s',T('「▶ 前回の相手で試す」は {d} の相手と練習（実戦の記録・★には入りません）',{d:dl})));RE177.n.free++;}
+      if(want.r){var rr=want.r;b.appendChild(el('b','re177h2',T('前回の負け（{d}）の直し方',{d:label(rr)})));if(rr.t)b.appendChild(el('span','re177l re177s',rr.t));b.appendChild(el('span','re177l',rr.fix));
+        b.appendChild(btn(lst?T('{d} の盤面で直す所を見る ▶',{d:lastLabel(lst)}):T('直す所を見る ▶'),function(){goRec(ld().rec);},'re177go'));RE177.n.box++;}
+      else if(lst){b.appendChild(btn(T('{d} の盤面にもどる ▶',{d:lastLabel(lst)}),function(){try{edSnd('pick');}catch(e){}boxOff();fixOffCh();if(duelPick(lst,true)){setPage('chip');renderEdit();}},'re177back'));}}
+    mount(b);}catch(e){}}
+  RE177.box=boxUi;
+  var bxT=0;function boxSoon(){if(bxT)return;bxT=setTimeout(function(){bxT=0;boxUi();},0);}
+  if(typeof renderEdit==='function'){var re0=renderEdit;renderEdit=function(){var r=re0.apply(this,arguments);boxSoon();return r;};}
+  if(typeof setPage==='function'){var sp0=setPage;setPage=function(){var r=sp0.apply(this,arguments);boxSoon();return r;};}
+  if(typeof tw128Box==='function'){var tb0=tw128Box;tw128Box=function(){var r=tb0.apply(this,arguments);try{boxUi();}catch(e){}return r;};}
+  if(typeof goUi==='function'){var gu0=goUi;goUi=function(){var r=gu0.apply(this,arguments);boxSoon();return r;};}
+  setInterval(function(){try{if(typeof page!=='undefined'&&page==='chip'&&!bat())boxUi();}catch(e){}},1500);
+
+  /* ---- 1：タイトルにも小さく1つ（前のページで負けたものだけ） ---- */
+  function ttAdd(){try{var D=ld(),rr=D.rec,mn=document.querySelector('#ttl .tmenu');
+      if(mn&&rr&&old(rr)&&!$('tt-re177')){var b=el('button','tbtn re177t',T('✎ 前回の負けの直し方（{d}）▶',{d:label(rr)}));b.id='tt-re177';b.type='button';
+        b.onclick=function(e){e.stopPropagation();try{UI74.hello=1;ui74Save();}catch(x){}titleOpen(false);goRec(ld().rec);};var row=mn.querySelector('.trow');mn.insertBefore(b,row||null);}}catch(e){}}
+  if(typeof titleBuild==='function'){var tt0=titleBuild;titleBuild=function(){var r=tt0.apply(this,arguments);ttAdd();return r;};}
+  ttAdd();setTimeout(ttAdd,0);
+
+  /* ---- 2：自由に組むの「▶ 前回の相手で試す」は直前の実戦の相手（練習） ---- */
+  function lastOk(){try{if(typeof DU174==='undefined'||!DU174.on||duelOn()||storyOn()||chFix())return null;if(typeof CH158!=='undefined'&&CH158.armed)return null;var D=ld();return D.last&&isT(D.last)?duelOf(D.last):null;}catch(e){return null;}}
+  RE177.lastOk=lastOk;
+  function prac(d){var r=newRecord(null,d.foes);var m=r.segs[0].mine.slice(0,d.mode);while(m.length<d.mode)m.push(clone(m[m.length-1]));r.segs[0].mine=m;r.mode=d.mode;r.field=d.field;
+    r.rule=R.withPos(d.rule?clone(d.rule):undefined,m);r.stage=-1;r.story=null;r.re177=d.id;RE177.n.last++;startBattle(r);return true;}
+  if(typeof duelPick==='function'){var dk0=duelPick;duelPick=function(id){var r=dk0.apply(this,arguments);try{if(r&&isT(id)&&!(typeof P128!=='undefined'&&P128&&P128.busy)){var D=ld();if(D.last!==id){D.last=id;D.lastAt=Date.now();sv(D);}}}catch(e){}return r;};}
+  if(typeof begin==='function'){var bg0=begin;begin=function(){var d=null;try{if(!bat()&&typeof page!=='undefined'&&page==='chip')d=lastOk();}catch(e){}if(d)return prac(d);return bg0.apply(this,arguments);};}
+  if(typeof foeLabel==='function'){var fl0=foeLabel;foeLabel=function(){try{var d=lastOk();if(d)return T('{d} の相手（練習）',{d:lastLabel(d.id)});}catch(e){}return fl0.apply(this,arguments);};}
+  // ほかの相手を選んだ・ストーリー・挑戦状へ行った：直前の実戦の相手はやめる
+  function lastOff(){var D=ld();if(D.last){D.last=null;sv(D);}}
+  RE177.lastOff=lastOff;
+  document.addEventListener('click',function(e){var t=e.target&&e.target.closest?e.target.closest('.fcard,.dcard,#load,#foecodego,#tcgotfight,[data-act=fight],#tt-story,#nav-story,#stages,#tt-ch158,#ch158go'):null;if(t)lastOff();},true);
+  if(typeof resultText==='function'){var rt0=resultText;resultText=function(){var w=rt0.apply(this,arguments);try{if(RP&&RP.re177){var s=$('rsub');var ln=T('練習：{d} の相手（自由に組むの盤面。実戦の記録・★には入りません）',{d:lastLabel(RP.re177)});if(s&&s.textContent.indexOf(ln)<0)s.textContent=ln+'\n'+s.textContent;}}catch(e){}return w;};}
+
+  /* ---- 3：1章をクリアした人には、キットの手紙が必ず届く ---- */
+  function sy(){return st.story||(st.story={seen:{}});}
+  function seen(k){var s=sy();return !!(s.seen&&s.seen[k]);}
+  function mark(k){var s=sy();if(!s.seen)s.seen={};if(s.seen[k])return;s.seen[k]=1;try{save();}catch(e){}}
+  // この版から：手紙の窓が出たら fc162s。前の版で「届いた」になっていた人は見たものとする
+  try{if(!seen('re177')){if(seen('fc162'))sy().seen.fc162s=1;mark('re177');}}catch(e){}
+  var lt={on:false,t0:Date.now()};
+  function letterDue(){try{return typeof FC162!=='undefined'&&FC162.on&&window.__fc162&&!!(st.story&&st.story.done&&st.story.done['1-6'])&&!seen('fc162s')&&!seen('fc162p');}catch(e){return false;}}
+  function calm(){if(bat()||(typeof TTL!=='undefined'&&TTL.on))return false;
+    var ids=['talk','chclr','rk163','dnudge','fc162','ch158','gcard','i96win','hello','setpop','fbpop','chgpop','libpop','hw175ask','trban'];
+    for(var i=0;i<ids.length;i++){var e=$(ids[i]);if(e&&!e.classList.contains('hide')&&e.className!=='hide'&&e.offsetParent!==null)return false;}
+    try{if(typeof duelNudge!=='undefined'&&(duelNudge._cc||duelNudge._tr))return false;}catch(e){}return true;}
+  RE177.letterDue=letterDue;
+  // 開いたときに届いていない（前のページで 1-6 をクリアした）か、このページで 1-6 に勝ったあと「1章のおわり」の流れ（storyNext）に入らずにほかへ行ったとき
+  var dueAtBoot=letterDue();
+  if(typeof storyNext==='function'){var sn0=storyNext;storyNext=function(){var r=sn0.apply(this,arguments);try{if(r)lt.chain=true;}catch(e){}return r;};}
+  RE177.lt=lt;
+  setInterval(function(){try{if($('fc162'))mark('fc162s');if(lt.on||Date.now()-lt.t0<1500||!letterDue())return;
+      if(!dueAtBoot){if(!lt.won||lt.chain)return;if(Date.now()-lt.won<3000)return;}
+      if(!calm())return;
+      lt.on=true;RE177.n.letter++;window.__fc162.letter(null);}catch(e){}},RE177.wait);
+
+  /* ---- 4：試合中の Enter はボタンに届けない ---- */
+  var tip=0;function toast(t){var o=$('re177tip');if(!o){o=el('div');o.id='re177tip';o.setAttribute('role','status');document.body.appendChild(o);}o.textContent=t;o.className='on';clearTimeout(tip);tip=setTimeout(function(){o.className='';},1800);}
+  function resOpen(){var r=$('res');return !!(r&&r.style.display!=='none'&&r.offsetParent!==null);}
+  document.addEventListener('keydown',function(e){if(e.key!=='Enter'||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||!bat()||typeof S==='undefined'||!S)return;
+    var t=e.target,tg=t&&t.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT')return;
+    if(t&&t.closest&&t.closest('[role=dialog],#talk,#gcard,#i96win,#setpop,#fbpop,#hello,#chgpop,#libpop,#res,#ch158,#fc162,#rk163,#chclr,#hw175ask'))return;
+    /* 止めるのは、試合の下の道具（止める・速さ・カメラ）・右の列・上の帯のボタンと、どこにも選択がないときだけ（「飛ばす ▶」などはそのまま） */
+    if(!(t===document.body||t===document.documentElement||!t||(t.closest&&t.closest('#battle .tpr,#bleft,#btop,#bgrid>#bleft'))))return;
+    try{if(typeof modal77==='function'&&modal77())return;}catch(x){}
+    if(S.over&&resOpen())return;
+    e.preventDefault();e.stopImmediatePropagation();if(t&&t.blur&&tg==='BUTTON')t.blur();RE177.n.enter++;if(!S.over)toast(T('試合中です。早送りは ＋ キー（×2・×4）'));},true);
+
+  /* ---- 5：挑戦状を受ける窓：1対1 は出る1機の絵・「自分のチーム」はいちばん下 ---- */
+  if(typeof CH158!=='undefined'&&typeof CH158.opts==='function'){var op0=CH158.opts;CH158.opts=function(){var o=op0.apply(this,arguments);try{
+      var n=CH158.cur&&CH158.cur.team?CH158.cur.team.length:3;
+      o.forEach(function(x){if(x&&x.team&&x.team.length>n)x.team=x.team.slice(0,n);});
+      var ow=o.filter(function(x){return x&&x.id==='own';});if(ow.length){o=o.filter(function(x){return !(x&&x.id==='own');}).concat(ow);}RE177.n.opts++;}catch(e){}return o;};}
+
+  // 窓の下の注意書き（7z5_chfix169.js の「いちばん上が自分の盤面」）：いちばん上がおすすめのときは言いかえる
+  if(typeof CH158!=='undefined'&&typeof CH158.open==='function'){var on1=CH158.open;CH158.open=function(){var r=on1.apply(this,arguments);try{var ls=$('ch158opts'),f=ls&&ls.firstElementChild,cn=ls&&ls.parentNode.querySelector('.chnote');
+      if(f&&cn&&/^(shoot|rush|guard)$/.test(f.dataset.id||'')){var own=!!ls.querySelector('.chopt[data-id=own]');cn.textContent=own?T('★おすすめは、チップを組んだことがない人向け。いちばん下が自分のチーム'):T('★おすすめは、チップを組んだことがない人向け');}}catch(e){}return r;};}
+
+  /* ---- 6：選んだ空きマスにパレットで置いた：つながっていなければ一言・Delete で消せる ---- */
+  var PUT={i:-1,p:null,ch:''};
+  if(typeof putBrush==='function'){var pb0=putBrush;putBrush=function(i){var sel=typeof selCell!=='undefined'&&selCell===i&&st.prog&&!st.prog.cells[i];var r=pb0.apply(this,arguments);
+    try{if(sel&&st.prog.cells[i]){PUT={i:i,p:st.prog,ch:JSON.stringify(st.prog.cells[i])};var d=reach(st.prog);
+        if(!(i in d)){RE177.n.ng++;setTimeout(function(){try{emsg(T('つながっていません（START から矢印が届いていないので動きません）。Delete で消せます'));}catch(e){}},0);}}else PUT.i=-1;}catch(e){}return r;};}
+  document.addEventListener('keydown',function(e){if(e.key!=='Delete'&&e.key!=='Backspace')return;if(e.ctrlKey||e.metaKey||e.altKey||bat()||PUT.i<0)return;
+    var t=e.target&&e.target.tagName;if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT')return;if(typeof page==='undefined'||page!=='chip'||selCell>=0)return;
+    try{var i=PUT.i;if(st.prog!==PUT.p||!st.prog.cells[i]||JSON.stringify(st.prog.cells[i])!==PUT.ch){PUT.i=-1;return;}
+      e.preventDefault();pushUndo(clone(st.prog));st.prog.cells[i]=null;PUT.i=-1;RE177.n.del++;try{edSnd('del');}catch(x){}changed();emsg(T('置いたチップを消しました'));}catch(x){}});
+  // ほかの操作をしたら（盤面を押す・別のチップを置く）、消せるのは置いた直後だけ
+  document.addEventListener('pointerdown',function(e){if(PUT.i<0)return;var t=e.target;if(t&&t.closest&&t.closest('#boardbox'))PUT.i=-1;},true);
+
+  var cs=document.createElement('style');cs.id='re177css';cs.textContent=[
+    '#re177box{flex:1 1 100%;order:98;margin:0 0 4px;padding:6px 9px;border:1px solid #6b5a1e;border-left:3px solid #ffd84d;border-radius:8px;background:#1b1a12;color:#ffe9a6;font-size:12px;line-height:1.45;box-sizing:border-box}',
+    '#re177box>b{display:block;color:#ffd84d;font-weight:700}#re177box>b.re177h2{margin-top:4px}#re177box .re177l{display:block;margin-top:2px}#re177box .re177s{color:#c9d3e3;opacity:.9}',
+    '#re177box .re177b,#tw128hint .re177b{display:inline-block;width:auto;margin:5px 0 0;padding:5px 12px;font-size:13px;font-weight:700}',
+    '#tw128hint .re177in{display:block;margin-top:4px;padding-top:4px;border-top:1px dashed rgba(255,216,77,.35)}#tw128hint .re177in small{display:block}',
+    '#tw128hint small.re177h{color:#ffe066;opacity:1;font-weight:700;font-size:12px}',
+    '#ttl .tmenu .re177t{display:block;width:100%;margin:8px 0 0;padding:7px 12px;font-size:14px;border:1px dashed #ffd84d;color:#ffe9a6;background:rgba(40,34,12,.85)}',
+    '#re177tip{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:400;padding:8px 16px;border-radius:10px;background:rgba(20,26,38,.94);border:1px solid #ffd84d;color:#ffe9a6;font-size:14px;font-weight:700;pointer-events:none;opacity:0;transition:opacity .2s}',
+    '#re177tip.on{opacity:1}'].join('\n');
+  document.head.appendChild(cs);
+  window.__re177=RE177;
 })();
 })();
 </script>
