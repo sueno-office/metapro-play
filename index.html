@@ -1945,7 +1945,7 @@ body.pc:not(.pgall).pg-robo #motions{display:grid;grid-template-columns:repeat(6
 <div id="shell">
 <aside id="side" aria-label="メニュー" data-l-aria>
   <div class="brand"><button id="navtog" data-nav="toggle" title="メニューを開く・たたむ" data-l-title aria-label="メニューを開く・たたむ" data-l-aria aria-expanded="true"><i></i><i></i><i></i></button>
-    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.180（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
+    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.181（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
   <nav id="pages" aria-label="ページ" data-l-aria>
     <button data-nav="story" id="nav-story" class="stog" title="ストーリー中と自由に組むを切りかえる" data-l-title><i data-ni="story"></i><span>ストーリー</span></button>
     <button data-pg="story" id="nav-stlist" class="sub" title="ストーリーの面の一覧：面を選んで始める" data-l-title><i data-ni="list"></i><span data-l>面を選ぶ</span></button>
@@ -12970,6 +12970,51 @@ if (T149.on) (function () {
   })();
   if (typeof V142W !== 'undefined') V142W.PCT143 = PCT143;
 
+  // ---- v0.181（MP-311・sueさん 2026-12-12「優先度めっちゃ上に」・12-13 0:55「狙ってない敵判断チップに機数判断もいれる」）
+  //   判断チップ「敵の位置」の「どれかの敵」（c.a）に、数（c.n）とくらべ方（c.op：ge＝以上・le＝以下）を足す。つまみ CN181（環境変数 CN181＝0／URL ?cn181=0 で前のまま）
+  //   ・決めた向き・幅・距離（範囲2・機種＝c.bd も）の中にいる敵を、狙っていない敵も入れて数え、「n機以上」「n機以下」なら「はい」
+  //     見る位置は「どれかの敵」と同じ（残像を出している敵は残像の位置＝seenAs。倒れた敵は数えない）
+  //   ・c.n のない「どれかの敵」は今までと同じ（＝1機以上）。前の盤面・保存・見本は変わらない
+  //   ・コード：en,方向,幅,距離,a[,M機体][,R範囲2],N数くらべ方（例 en,0,360,300,a,N2ge＝300 以内に敵が2機以上）。前の版は N… を読み飛ばす（＝1機以上になる）
+  //   ・使わなかった案：V138 の「敵を探す（数）」（enn。8b_v138.js）を出す。別の種類なので、つまみを切ると読めない盤面になる・機種・残像・以下がない
+  //   ・画面（パレットの「敵の数」・右の欄の「数」）は src/ui/7zzzzzzzzzzzz_cn181.js
+  var CN181 = { on: 1, max: 5 };
+  (function () { try { var e = typeof process !== 'undefined' && process.env ? process.env : {}, q = typeof location !== 'undefined' ? location.search || '' : '';
+      if (e.CN181 === '0' || /[?&]cn181=0(&|$)/.test(q)) CN181.on = 0; } catch (x) { } })();
+  V142R.CN181 = CN181; // 画面・テストからは R.V142R.CN181
+  CN181.is = function (c) { return !!(CN181.on && c && c.t === 'en' && c.a && c.n != null); };
+  CN181.count = function (s, me, c) { var n = 0, bd = c.bd && V142R.bdOk(c.bd) ? c.bd : null;
+    for (var k = 0; k < s.bots.length; k++) { var o = s.bots[k]; if (o.tm === me.tm || o.dead) continue; if (bd && V142R.bdOf(o) !== bd) continue;
+      var p = seenAs(o); if (inFan(me, p.x, p.y, c)) n++; }
+    return n; };
+  CN181.test = function (c, s, me, en) { return cond(c, s, me, en); }; // テスト用：いまの cond（包んだあとのもの）で判断する
+  CN181.cmpText = function (c) { return c.n + '機' + (c.op === 'le' ? '以下' : '以上'); };
+  if (CN181.on) (function () {
+    cond = (function (f) { return function (c, s, me, en) {
+      if (!CN181.is(c)) return f.apply(this, arguments);
+      var v = CN181.count(s, me, c); return c.op === 'le' ? v <= c.n : v >= c.n; }; })(cond);
+    condText = (function (f) { return function (c) { var t = f(c); if (!CN181.is(c)) return t;
+      t = t.replace(/^どれかの敵が /, '敵が ').replace(/の敵のどれかが /, 'の敵が ');
+      return t.replace(/ にいる？$/, c.op === 'le' ? (c.n > 0 ? ' に' + c.n + '機以下しかいない？' : ' にいない？') : ' に' + c.n + '機以上いる？'); }; })(condText);
+    condShort = (function (f) { return function (c) { var t = f(c); return CN181.is(c) ? t + (c.op === 'le' ? '≤' : '≥') + c.n : t; }; })(condShort);
+    condCode = (function (f) { return function (c) { var t = f(c); return CN181.is(c) ? t + ',N' + c.n + (c.op === 'le' ? 'le' : 'ge') : t; }; })(condCode);
+    // 数の形をそろえる：狙う敵だけ（a なし）・en 以外なら消す。0〜max・ge／le
+    CN181.norm = function (c) { if (!c || c.n == null && c.op == null) return c; if (c.t !== 'en') return c;
+      if (!c.a) { delete c.n; delete c.op; return c; }
+      var n = Math.round(+c.n); c.n = isFinite(n) ? Math.max(0, Math.min(CN181.max, n)) : 1; c.op = c.op === 'le' ? 'le' : 'ge'; return c; };
+    normChip = (function (f) { return function (ch) { var r = f.apply(this, arguments); try { if (ch && ch.k === 'c' && ch.c && ch.c.t === 'en') CN181.norm(ch.c); } catch (e) { } return r; }; })(normChip);
+    // 読むとき：もとの decode は N… を読み飛ばすので、コードのマス番号（外の盤面＝番号、プロトコルの中＝番号/中の番号）から数を戻す（8r_v142bal6.js の機種と同じやり方）
+    decode = (function (f) { return function (str) { var p = f.apply(this, arguments); if (!p || !p.cells) return p;
+      var t = String(str).replace(/[\s`]/g, ''); if (t.indexOf(',N') < 0 || t.indexOf('RB7_') !== 0) return p;
+      var mp = {}, re = /^(\d+):c:en,[^:]*?,N(\d+)(ge|le)(?=[,:]|$)/;
+      t.split('_').forEach(function (tok) { var m = re.exec(tok), g; if (m) { mp[m[1]] = [m[2], m[3]]; return; }
+        g = /^(\d+):m:/.exec(tok); if (!g) return; tok.split('.').forEach(function (x, j) { var y = j === 0 ? x.replace(/^\d+:m:[^:]*:\d+:/, '') : x, q = re.exec(y); if (q) mp[g[1] + '/' + q[1]] = [q[2], q[3]]; }); });
+      var put = function (ch, key) { var v = mp[key]; if (v && ch && ch.k === 'c' && ch.c && ch.c.t === 'en' && ch.c.a) { ch.c.n = +v[0]; ch.c.op = v[1]; CN181.norm(ch.c); } };
+      p.cells.forEach(function (ch, i) { put(ch, String(i)); if (ch && ch.k === 'g' && ch.b && ch.b.cells) ch.b.cells.forEach(function (c2, j) { put(c2, i + '/' + j); }); });
+      return p; }; })(decode);
+    if (typeof FORMAT_DOC === 'string') FORMAT_DOC = FORMAT_DOC.split('\n').map(function (l) { if (l.indexOf('・条件：') === 0) l += '／【敵の数（v0.181）】en,方向,角度,距離,a,N数くらべ方＝どれかの敵（狙っていない敵も）を数える。N2ge＝扇形の中に敵が2機以上いる・N1le＝1機以下（0機も「はい」）。a がないと数は使わない。機種（M…）・範囲2（R…）とも組み合わせられる（N… はいちばん最後）。例：en,0,360,300,a,N2ge が「はい」なら下がって味方に寄る、en,0,360,300,a,N1le が「はい」なら（はぐれた敵なので）攻める'; return l; }).join('\n');
+  })();
+
   // 画面やテストから使うものの一覧（window.Robo ／ Node.js の require）
   // v0.59：見本・相手・面の盤面の「自分の弾」の条件を、発の数え方に直す（作った盤面の数字は「回」のまま書いてある）
   ENEMIES.forEach(function (e) { amUnits(e.prog); }); TEMPLATES.forEach(function (t) { amUnits(t.prog); (t.team || []).forEach(function (m) { amUnits(m.prog || m); }); }); amUnits(DEFAULT);
@@ -21972,6 +22017,7 @@ function rescueSkip(id){var sy=st.story,i=storyIdx(id),s=R.storyStage(id),nx=R.S
  *   いちばん上の版が、画面の上の版の表示（page.html の「試作 vX」）と同じになるようにする（build.js が確かめる）
  * 見た版は端末に保存（localStorage の robo_seen_ver）。自動のテスト（Playwright など navigator.webdriver のとき）は自動で出さない（ほかの画面の確かめのじゃまをしないため） */
 var CHANGES=[
+{v:'v0.181',d:'2026-12-13',l:['新しい判断チップ「敵の数」（上級）：狙っていない敵も含めて、決めた向き・幅・距離の中に敵が○機以上／以下かを見る。はぐれた敵だけを攻める・2機以上なら下がる、などが組める']},
 {v:'v0.180',d:'2026-12-12',l:['英語の画面で、面の説明・目標・章の説明・星の条件・結果の窓・章クリア・実績を英語に（会話と案内の文は日本語のまま）','実績名は Ch.1 にそろえた','「チップ配置に戻る ▶」が音・設定のボタンに重ならないように','右上の「前回の相手」・実績の見出しが切れたり、ボタンの下にもぐったりしないように','タイトルを閉じたクリックが、うしろの盤面に届かないように']},
 {v:'v0.179',d:'2026-12-12',l:['英語の画面で、章4つ・ステージ24面の名前を英語に（例：Ch.1 First Job、1-3 Too Far? Walk!）','白の機体の英語名を Hauler にそろえた']},
 {v:'v0.178',d:'2026-12-12',l:['ストーリーをまだ始めていない人のタイトルは「ストーリーをはじめる」に','ストーリー中の挑戦状の画面の説明を1行に（くわしくは開いて読める）','2-2 ではパレットの判断チップと動作命令の2つの分類を開いたままに。分類は押した所だけ開け閉め','実戦2 を少し難しく（一言どおり 86→78%、★2）']},
@@ -31320,6 +31366,7 @@ var S={
  'c:hplow':function(){return {set:[],yes:L('自分の耐久が半分以下'),no:L('半分より多い'),tip:L('逃げる・守るへの切りかえに')};},
  'c:bron':function(){return {set:[],yes:L('自分がいま特殊の最中'),no:L('ちがう'),tip:''};}
 };
+F.S=S;F.rowsScan=rowsScan;/* v0.181：あとのファイルからチップの説明を足せるように（7zzzzzzzzzzzz_cn181.js の「敵の数」） */
 function specOf(it){var k=it.key;if(S[k])return S[k]();
   if(k.indexOf('g:')===0){var g=R.GROUP[k.slice(2)],ps=g&&g.ps||[];
     return {set:ps.length?ps.map(function(p){return [L(p.name),L('{a}〜{b}',{a:p.lo,b:p.hi}),''];}):[[L('数字'),L('なし'),k==='g:my'?L('開いて、中に自分でチップを並べる（横5×縦5まで）'):L('中を開いて、チップの数字を直接直す（見本は「自分用にコピー」してから）')]],
@@ -37934,6 +37981,62 @@ var EN180={on:!/[?&]en180=0(&|$)/.test(typeof location!=='undefined'?location.se
   function start(){ensure();hookUi();if(en()){run();watch();try{goalEn();}catch(e){}}}
   if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else setTimeout(start,0);}
 })();
+
+/* ---- v0.181（MP-311）判断チップ「敵の数」：狙っていない敵も入れて「決めた向き・幅・距離の中に敵が○機以上／以下」。つまみ CN181（URL ?cn181=0 で off＝v0.180 と同じ）
+ *  中の計算・文・コードは src/engine/8zzz_cn181.js（R.V142R.CN181）。データは「敵の位置」（c.t＝'en'）の「どれかの敵」（c.a）に数 c.n・くらべ方 c.op を足したもの
+ *  1. パレット：判断チップの上級に「敵の数」（置くと 全方向・距離300・どれかの敵・2機以上）。ストーリーの途中は上級の決まりのまま（advKey・advVis）
+ *  2. 右の欄：「敵の位置」で「どれかの敵」を選んでいるとき、「数」（0〜3機・以上／以下）と説明。上級をまだ出さない間（ストーリー）は、数を入れたチップのときだけ出す
+ *  3. 盤面のチップの小さな字：後ろに ≥2／≤1
+ *  4. 資料室のチップ一覧（69zzzzzzzz_lib151.js の LB151.S）に「敵の数」の説明
+ *  ※ 名前がほかの枝とぶつからないように、このファイルの関数は cn181 で始める ---- */
+function cn181On(){return !!(R.V142R&&R.V142R.CN181&&R.V142R.CN181.on);}
+function cn181Is(ch){return cn181On()&&!!ch&&ch.k==='c'&&!!ch.c&&ch.c.t==='en'&&!!ch.c.a&&ch.c.n!=null;}
+var CN181UI={def:{t:'en',dir:0,w:360,r:300,a:1,n:2,op:'ge'},ns:[0,1,2,3]};
+// 1. パレット
+(function(){if(!cn181On()||typeof PAL==='undefined')return;
+  PAL.forEach(function(s){if(s.id!=='cond')return;var l0=s.l;s.l=function(){var l=l0.apply(this,arguments),k=-1;l.forEach(function(it,i){if(it.key==='c:al')k=i;});
+    var it={key:'c:enc',make:function(){return pCond(JSON.parse(JSON.stringify(CN181UI.def)));}};
+    return k<0?l.concat([it]):l.slice(0,k).concat([it],l.slice(k));};});
+  PNAME['c:enc']='敵の数';PSHORT['c:enc']='範囲の敵を数える';
+  PHELP['c:enc']='決めた向き・幅・距離の中にいる敵を、狙っていない敵も入れて数える。○機以上／○機以下なら「はい」。例：近くに1機だけなら攻める・2機以上なら下がって味方に寄る（3対3向け）';
+})();
+// 3. 盤面のチップの小さな字
+(function(){if(!cn181On()||typeof cellEl!=='function')return;var e0=cellEl;cellEl=function(ch){var d=e0.apply(this,arguments);
+  try{if(cn181Is(ch)&&d){var lb=d.querySelector('.lb');if(lb&&!lb.dataset.cn181){lb.dataset.cn181=1;lb.textContent=lb.textContent+(ch.c.op==='le'?'≤':'≥')+ch.c.n;}}}catch(e){}return d;};})();
+// 2. 右の欄
+(function(){if(!cn181On()||typeof renderEdit!=='function')return;var r0=renderEdit;renderEdit=function(){var r=r0.apply(this,arguments);try{cn181Edit();}catch(e){}return r;};})();
+function cn181Txt(c){var n=c.n==null?1:c.n,le=c.n!=null&&c.op==='le';
+  return le?(n>0?L('扇形の中の敵（狙っていない敵も）が{n}機以下なら「はい」（0機も「はい」）',{n:n}):L('扇形の中に敵が1機もいなければ「はい」')):L('扇形の中に敵（狙っていない敵も）が{n}機以上いれば「はい」',{n:n});}
+function cn181Edit(){var ed=$('chiped');if(!ed||!st||!st.prog||selCell<0)return;var ch=st.prog.cells[selCell];
+  if(!cn181On()||!ch||ch.k!=='c'||!ch.c||ch.c.t!=='en'||!ch.c.a||ed.querySelector('.cn181'))return;
+  if(ch.c.n==null&&typeof advMode==='function'&&advMode()==='hide')return;/* ストーリーで上級をまだ出していない間は、数を入れたチップだけ */
+  var c=ch.c,n=c.n==null?1:c.n,op=c.n==null?'ge':c.op==='le'?'le':'ge';
+  var set=function(nn,oo){pushUndo(clone(st.prog));if(nn===1&&oo==='ge'){delete c.n;delete c.op;}/* 1機以上＝今までの「どれかの敵」と同じ（データも前の形） */else{c.n=nn;c.op=oo;}changed();};
+  var box=el('div','cn181');box.appendChild(el('label',null,L('数（範囲の中の敵）')));
+  box.appendChild(pick(CN181UI.ns.map(function(k){return [k,L('{n}機',{n:k})];}),n,function(v){set(+v,op);},'cn181n'));
+  box.appendChild(pick([['ge',L('以上')],['le',L('以下')]],op,function(v){set(n,v);},'cn181op'));
+  box.appendChild(el('p','hint cn181t',cn181Txt(c)));
+  box.appendChild(help('cn181',L('説明'),L('数：狙っている敵だけでなく、扇形の中にいる敵を全部数えます（倒れた敵は数えません。機種を決めると、その機種の敵だけ）。「1機以上」は今までの「どれかの敵」と同じです。例：はぐれた敵を狙う＝全方向・距離300で「2機以上」が「はい」なら下がって味方に寄る、「いいえ」なら攻める。1対1では敵が1機なので、2機以上はいつも「いいえ」です。')));
+  // 置く場所：機種の欄（69r_bd142r.js）のすぐ後。なければ「どの敵を見る？」の説明の後。どちらもなければ最後
+  var at=ed.querySelector('.bd142');if(at)at=at.nextSibling;else{var segs=ed.querySelectorAll('.seg');for(var i=0;i<segs.length;i++){var b=segs[i].querySelectorAll('button');if(b.length===2&&segs[i].previousSibling&&segs[i].previousSibling.tagName==='LABEL'){at=segs[i].nextSibling;if(at&&at.tagName==='DETAILS')at=at.nextSibling;break;}}}
+  ed.insertBefore(box,at||null);}
+// 4. 資料室のチップ一覧
+(function(){if(!cn181On()||typeof LB151==='undefined'||!LB151.S)return;
+  LB151.S['c:enc']=function(){var o=LB151.rowsScan?LB151.rowsScan('en'):[];
+    return {set:o.concat([[L('数'),L('0〜3機・以上／以下'),L('狙っていない敵も数える。1機以上＝「どれかの敵」と同じ')]]),yes:L('扇形の中の敵の数が、決めた数以上（以下）'),no:L('ちがう'),tip:L('はぐれた敵を狙う：近くに1機だけなら攻める・2機以上なら下がって味方に寄る（3対3向け）'),fig:'en'};};})();
+// 英語（訳の表 LT.en。チップの名前は Enemy position・Find ally などにそろえる）
+if(typeof LT!=='undefined'&&LT.en)Object.assign(LT.en,{/* どれも前の表にない言葉（v0.180 で確かめた） */
+  '敵の数':'Enemy count','範囲の敵を数える':'Count foes in range',
+  '決めた向き・幅・距離の中にいる敵を、狙っていない敵も入れて数える。○機以上／○機以下なら「はい」。例：近くに1機だけなら攻める・2機以上なら下がって味方に寄る（3対3向け）':'Counts the enemies in the chosen direction, width and distance, including ones you are not targeting. "Yes" at N or more / N or fewer. E.g. attack when only 1 is near, fall back to allies when 2 or more are (for 3 vs 3)',
+  '数（範囲の中の敵）':'Count (enemies in range)','{n}機':'{n}','以上':'or more','以下':'or fewer',
+  '扇形の中の敵（狙っていない敵も）が{n}機以下なら「はい」（0機も「はい」）':'"Yes" if {n} or fewer enemies (targeted or not) are in the fan (0 is also "Yes")',
+  '扇形の中に敵が1機もいなければ「はい」':'"Yes" if no enemy is in the fan',
+  '扇形の中に敵（狙っていない敵も）が{n}機以上いれば「はい」':'"Yes" if {n} or more enemies (targeted or not) are in the fan',
+  '数：狙っている敵だけでなく、扇形の中にいる敵を全部数えます（倒れた敵は数えません。機種を決めると、その機種の敵だけ）。「1機以上」は今までの「どれかの敵」と同じです。例：はぐれた敵を狙う＝全方向・距離300で「2機以上」が「はい」なら下がって味方に寄る、「いいえ」なら攻める。1対1では敵が1機なので、2機以上はいつも「いいえ」です。':'Count: counts every enemy in the fan, not just your target (destroyed enemies are not counted; with a mech type set, only that type). "1 or more" is the same as the old "Any enemy". E.g. to pick off a straggler: all directions, distance 300, "2 or more" — on "Yes" fall back to your allies, on "No" attack. In 1 vs 1 there is only 1 enemy, so "2 or more" is always "No".',
+  '数':'Count','0〜3機・以上／以下':'0-3 · or more / or fewer','狙っていない敵も数える。1機以上＝「どれかの敵」と同じ':'Counts enemies you are not targeting too. "1 or more" = "Any enemy"',
+  '扇形の中の敵の数が、決めた数以上（以下）':'The number of enemies in the fan is at least (at most) the set number','ちがう':'Not so',
+  'はぐれた敵を狙う：近くに1機だけなら攻める・2機以上なら下がって味方に寄る（3対3向け）':'Pick off stragglers: attack when only 1 is near, fall back to allies when 2 or more are (for 3 vs 3)'
+});
 })();
 </script>
 </body>
