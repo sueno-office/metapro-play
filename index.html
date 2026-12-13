@@ -1945,7 +1945,7 @@ body.pc:not(.pgall).pg-robo #motions{display:grid;grid-template-columns:repeat(6
 <div id="shell">
 <aside id="side" aria-label="メニュー" data-l-aria>
   <div class="brand"><button id="navtog" data-nav="toggle" title="メニューを開く・たたむ" data-l-title aria-label="メニューを開く・たたむ" data-l-aria aria-expanded="true"><i></i><i></i><i></i></button>
-    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.182（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
+    <div class="bt"><h1 id="title">METAL PROTOCOL <small id="ver">体験版 v0.183（友人テスト）</small></h1><div class="bsub"><span class="bj" data-l>戦術ビルドオートバトル</span><span class="be">Tactical Builds, Automated Battles</span></div></div></div>
   <nav id="pages" aria-label="ページ" data-l-aria>
     <button data-nav="story" id="nav-story" class="stog" title="ストーリー中と自由に組むを切りかえる" data-l-title><i data-ni="story"></i><span>ストーリー</span></button>
     <button data-pg="story" id="nav-stlist" class="sub" title="ストーリーの面の一覧：面を選んで始める" data-l-title><i data-ni="list"></i><span data-l>面を選ぶ</span></button>
@@ -12970,6 +12970,35 @@ if (T149.on) (function () {
   })();
   if (typeof V142W !== 'undefined') V142W.PCT143 = PCT143;
 
+  // ---- v0.183（MP-313・sue 2026-12-13 16:08 決定）：バランス2つ。つまみ BL183
+  //   1 紫（アート・砲撃機体）の弾の速さ ×1.3（紫の弾すべて＝構えない弾・構えた弾・踏ん張りの据え撃ち。届く距離は同じ＝弾が飛ぶ時間を 1/1.3 に）
+  //       据え撃ちの速さは「機体の弾の速さ × 武器の倍率（fix.spd）」なので、機体の弾の速さ（武器の写し bt.w の spd・life）を変えれば全部に効く
+  //       試合の中：弾の速さ 11 → 14.3・飛ぶ時間 71 → 55 瞬（Math.round(71 / 1.3)）
+  //   2 黄（フィンチ）のマシンガンのダメージを、v0.181 の YD181（×1.4）の上にさらに ×1.1（ダウン値はそのまま）。試合の中の1発 4.48 → 4.93
+  //       ステップ中の射撃（freeShot は武器の表 WEAPONS.mg をそのまま使う）も ×1.1：その試合の中で撃つ間だけ表の dmg を ×1.1 にする
+  //   測定の道具（claude/sim-kit-2 の tools/sim/lib/knob.js）の PV130・Y11 と同じ数字（あちらは BODYNUM・WEAPONS の表を書きかえ、こちらは試合の写しを書きかえる）
+  //   効く所：自由に組む・対戦・お試し戦・製品版の挑戦状。効かない所は YD181 と同じ：ストーリーの面（yd181no・story145）・体験版の実戦1〜4（画面が付ける bl183no）・体験版の挑戦状（dr＝1 のとき rule.dr171）
+  //   性能の表（WEAPONS・BODYNUM）は変えない。資料室の表は画面の 7zzzzzzzzzzzzd_bl183.js がストーリーの外で新しい値を見せる
+  //   切りかえ：環境変数 BL183＝0／ページ ?bl183=0 で off（v0.182 と同じ）
+  var BL183 = { on: 1, pv: 1.3, y: 1.1, n: 0, dr: 0 };
+  (function () { try { var e = typeof process !== 'undefined' && process.env ? process.env : {}, q = typeof location !== 'undefined' ? location.search || '' : '';
+      var v = e.BL183 != null && e.BL183 !== '' ? e.BL183 : (/[?&]bl183=([0-9.]+)/.exec(q) || [])[1];
+      if (v != null && +v === 0) BL183.on = 0; } catch (x) { } })();
+  BL183.skip = function (rule) { return !BL183.on || !!(rule && (rule.story145 || rule.yd181no || rule.bl183no || (BL183.dr && rule.dr171))); };
+  BL183.r2 = function (v) { return Math.round(v * 100) / 100; };
+  function bl183Bot(s, bt) { if (bt.bl183) return; var bk = bodyOf(bt.prog), hit = 0;
+    if (bk === 'art') { // 面の相手の数字（rule.fbn）で弾の速さ・飛ぶ時間を決めている相手は、その項目を今のまま（測定の道具の BODYNUM の書きかえと同じ）
+      var f = s.rule && s.rule.fbn && bt.tm === 1 ? s.rule.fbn.art || {} : {}, k = BL183.pv;
+      ['w', 'w2'].forEach(function (key) { var w = bt[key]; if (!w) return; var x = Object.create(w);
+        if (f['fire.spd'] == null) x.spd = w.spd * k; if (f['fire.life'] == null) x.life = Math.round(w.life / k); bt[key] = x; hit = 1; });
+      if (hit && bt.N) { if (f['fire.spd'] == null && bt.N['fire.spd'] != null) bt.N['fire.spd'] = bt.N['fire.spd'] * k; if (f['fire.life'] == null && bt.N['fire.life'] != null) bt.N['fire.life'] = Math.round(bt.N['fire.life'] / k); } }
+    if (bk === 'base') (bt.ws || []).forEach(function (w, i) { if (w !== 'mg') return; var key = i ? 'w2' : 'w', x = Object.create(bt[key]); x.dmg = BL183.r2(bt[key].dmg * BL183.y); bt[key] = x; hit = 1; });
+    if (hit) { bt.bl183 = 1; BL183.n++; } }
+  create = (function (f) { return function (a, b, seed, field, rule) { var s = f.apply(this, arguments); if (BL183.skip(rule)) return s; s.bl183 = 1; s.bots.forEach(function (bt) { bl183Bot(s, bt); }); return s; }; })(create);
+  setProg = (function (f) { return function (s, i, prog) { var r = f.apply(this, arguments); var b = s && s.bots[i]; if (b && s.bl183) { b.bl183 = 0; bl183Bot(s, b); } return r; }; })(setProg);
+  freeShot = (function (f) { return function (s) { if (!s || !s.bl183) return f.apply(this, arguments); var w = WEAPONS.mg, d0 = w.dmg; w.dmg = d0 * BL183.y; try { return f.apply(this, arguments); } finally { w.dmg = d0; } }; })(freeShot);
+  V142W.BL183 = BL183;
+
   // ---- v0.181（MP-311・sueさん 2026-12-12「優先度めっちゃ上に」・12-13 0:55「狙ってない敵判断チップに機数判断もいれる」）
   //   判断チップ「敵の位置」の「どれかの敵」（c.a）に、数（c.n）とくらべ方（c.op：ge＝以上・le＝以下）を足す。つまみ CN181（環境変数 CN181＝0／URL ?cn181=0 で前のまま）
   //   ・決めた向き・幅・距離（範囲2・機種＝c.bd も）の中にいる敵を、狙っていない敵も入れて数え、「n機以上」「n機以下」なら「はい」
@@ -13037,6 +13066,44 @@ if (T149.on) (function () {
   create = (function (f) { return function (a, b, seed, field, rule) { var s = f.apply(this, arguments); if (YD181.skip(rule)) return s; s.yd181 = 1; s.bots.forEach(yd181Bot); return s; }; })(create);
   setProg = (function (f) { return function (s, i, prog) { var r = f.apply(this, arguments); var b = s && s.bots[i]; if (b && s.yd181) { b.yd181 = 0; yd181Bot(b); } return r; }; })(setProg);
   V142W.YD181 = YD181;
+
+  // ---- v0.183（MP-312）判断チップ「味方を探す」（c.t＝'al'）に、数（c.n）とくらべ方（c.op：ge＝以上・le＝以下）を足す。つまみ AL183（環境変数 AL183＝0／URL ?al183=0 で v0.182 と同じ）
+  //   ・形は v0.181 の「敵の数」（8zzz_cn181.js。「敵の位置」の「どれかの敵」＋ n・op）とそろえる
+  //   ・決めた向き・幅・距離（範囲2 も）の中にいる味方を数え、「n機以上」「n機以下」なら「はい」。自分は数えない・倒れた味方は数えない（もとの「味方を探す」と同じ見方。味方は残像を出さないので本当の位置）
+  //   ・c.n のない「味方を探す」は今までと同じ（＝1機以上）。前の盤面・保存・見本は変わらない
+  //   ・コード：al,方向,幅,距離[,R範囲2],N数くらべ方（例 al,0,360,300,N2ge＝300 以内に味方が2機以上）。前の版は N… を読み飛ばす（＝1機以上になる）
+  //   ・敵／味方の切り替えは画面（src/ui/7zzzzzzzzzzzzc_al183.js）で t を en⇔al に変えるだけ（データの形は変えない）
+  var AL183 = { on: 1, max: 5 };
+  (function () { try { var e = typeof process !== 'undefined' && process.env ? process.env : {}, q = typeof location !== 'undefined' ? location.search || '' : '';
+      if (e.AL183 === '0' || /[?&]al183=0(&|$)/.test(q)) AL183.on = 0; } catch (x) { } })();
+  V142R.AL183 = AL183; // 画面・テストからは R.V142R.AL183
+  AL183.is = function (c) { return !!(AL183.on && c && c.t === 'al' && c.n != null); };
+  AL183.count = function (s, me, c) { var n = 0;
+    for (var k = 0; k < s.bots.length; k++) { var a = s.bots[k]; if (a !== me && a.tm === me.tm && !a.dead && inFan(me, a.x, a.y, c)) n++; }
+    return n; };
+  AL183.test = function (c, s, me, en) { return cond(c, s, me, en); }; // テスト用：いまの cond（包んだあとのもの）で判断する
+  AL183.norm = function (c) { if (!c || c.t !== 'al' || c.n == null && c.op == null) return c;
+    var n = Math.round(+c.n); c.n = isFinite(n) ? Math.max(0, Math.min(AL183.max, n)) : 1; c.op = c.op === 'le' ? 'le' : 'ge'; return c; };
+  if (AL183.on) (function () {
+    cond = (function (f) { return function (c, s, me, en) {
+      if (!AL183.is(c)) return f.apply(this, arguments);
+      var v = AL183.count(s, me, c); return c.op === 'le' ? v <= c.n : v >= c.n; }; })(cond);
+    condText = (function (f) { return function (c) { var t = f(c); if (!AL183.is(c)) return t;
+      return t.replace(/ にいる？$/, c.op === 'le' ? (c.n > 0 ? ' に' + c.n + '機以下しかいない？' : ' にいない？') : ' に' + c.n + '機以上いる？'); }; })(condText);
+    condShort = (function (f) { return function (c) { var t = f(c); return AL183.is(c) ? t + (c.op === 'le' ? '≤' : '≥') + c.n : t; }; })(condShort);
+    condCode = (function (f) { return function (c) { var t = f(c); return AL183.is(c) ? t + ',N' + c.n + (c.op === 'le' ? 'le' : 'ge') : t; }; })(condCode);
+    normChip = (function (f) { return function (ch) { var r = f.apply(this, arguments); try { if (ch && ch.k === 'c' && ch.c && ch.c.t === 'al') AL183.norm(ch.c); } catch (e) { } return r; }; })(normChip);
+    // 読むとき：もとの decode は N… を読み飛ばすので、コードのマス番号（外の盤面＝番号、プロトコルの中＝番号/中の番号）から数を戻す（8zzz_cn181.js と同じやり方）
+    decode = (function (f) { return function (str) { var p = f.apply(this, arguments); if (!p || !p.cells) return p;
+      var t = String(str).replace(/[\s`]/g, ''); if (t.indexOf(',N') < 0 || t.indexOf('RB7_') !== 0) return p;
+      var mp = {}, re = /^(\d+):c:al,[^:]*?,N(\d+)(ge|le)(?=[,:]|$)/;
+      t.split('_').forEach(function (tok) { var m = re.exec(tok), g; if (m) { mp[m[1]] = [m[2], m[3]]; return; }
+        g = /^(\d+):m:/.exec(tok); if (!g) return; tok.split('.').forEach(function (x, j) { var y = j === 0 ? x.replace(/^\d+:m:[^:]*:\d+:/, '') : x, q = re.exec(y); if (q) mp[g[1] + '/' + q[1]] = [q[2], q[3]]; }); });
+      var put = function (ch, key) { var v = mp[key]; if (v && ch && ch.k === 'c' && ch.c && ch.c.t === 'al') { ch.c.n = +v[0]; ch.c.op = v[1]; AL183.norm(ch.c); } };
+      p.cells.forEach(function (ch, i) { put(ch, String(i)); if (ch && ch.k === 'g' && ch.b && ch.b.cells) ch.b.cells.forEach(function (c2, j) { put(c2, i + '/' + j); }); });
+      return p; }; })(decode);
+    if (typeof FORMAT_DOC === 'string') FORMAT_DOC = FORMAT_DOC.split('\n').map(function (l) { if (l.indexOf('・条件：') === 0) l += '／【味方の数（v0.183）】al,方向,角度,距離,N数くらべ方＝扇形の中の味方（自分は数えない・倒れた味方も数えない）を数える。N2ge＝2機以上・N0le＝1機もいない。範囲2（R…）とも組み合わせられる（N… はいちばん最後）。例：al,0,360,200,N1ge が「いいえ」なら味方の方へ寄る（al,0,60,900 が「はい」なら前へ歩く・「いいえ」なら向きを変える）'; return l; }).join('\n');
+  })();
 
   // 画面やテストから使うものの一覧（window.Robo ／ Node.js の require）
   // v0.59：見本・相手・面の盤面の「自分の弾」の条件を、発の数え方に直す（作った盤面の数字は「回」のまま書いてある）
@@ -22040,6 +22107,7 @@ function rescueSkip(id){var sy=st.story,i=storyIdx(id),s=R.storyStage(id),nx=R.S
  *   いちばん上の版が、画面の上の版の表示（page.html の「試作 vX」）と同じになるようにする（build.js が確かめる）
  * 見た版は端末に保存（localStorage の robo_seen_ver）。自動のテスト（Playwright など navigator.webdriver のとき）は自動で出さない（ほかの画面の確かめのじゃまをしないため） */
 var CHANGES=[
+{v:'v0.183',d:'2026-12-13',l:['新しい判断チップ「味方の数」（上級）：決めた向き・幅・距離の中に味方が○機以上／以下かを見る。「敵の位置」「味方を探す」の右の欄で、見るものを敵／味方に切り替えられる','紫（Art）の弾がすべて ×1.3 の速さに（届く距離は同じ）','黄（Finch）のマシンガンをさらに ×1.1（対戦で 1発 4.48 → 4.93）','弾の速さとダメージの直しは、自由に組む・対戦・お試し戦・製品版の挑戦状で効く。ストーリーと体験版の面は今までどおり']},
 {v:'v0.182',d:'2026-12-13',l:['黄（Finch）のマシンガンを強くした：1発のダメージが ×1.4（対戦では 3.2 → 4.48）。転ばせやすさは今までどおり','自由に組む・対戦・お試し戦・製品版の挑戦状で効く。ストーリーと体験版の面（実戦・挑戦状）は今までどおり']},
 {v:'v0.181',d:'2026-12-13',l:['新しい判断チップ「敵の数」（上級）：狙っていない敵も含めて、決めた向き・幅・距離の中に敵が○機以上／以下かを見る。はぐれた敵だけを攻める・2機以上なら下がる、などが組める']},
 {v:'v0.180',d:'2026-12-12',l:['英語の画面で、面の説明・目標・章の説明・星の条件・結果の窓・章クリア・実績を英語に（会話と案内の文は日本語のまま）','実績名は Ch.1 にそろえた','「チップ配置に戻る ▶」が音・設定のボタンに重ならないように','右上の「前回の相手」・実績の見出しが切れたり、ボタンの下にもぐったりしないように','タイトルを閉じたクリックが、うしろの盤面に届かないように']},
@@ -38084,6 +38152,102 @@ var YD181U=R.V142W&&R.V142W.YD181;
   if(R.bodyNumTable){var t0=R.bodyNumTable;R.bodyNumTable=function(){var r=t0.apply(this,arguments);if(!free())return r;
     return r.map(function(x){if(x.k!=='fire.dmg'||!x.v||x.v.base==null)return x;var y=Object.assign({},x);y.v=Object.assign({},x.v,{base:show(x.v.base)});return y;});};}
   if(R.bodyNums){var n0=R.bodyNums;R.bodyNums=function(bk){var o=n0.apply(this,arguments);if(bk!=='base'||!free()||!o||o['fire.dmg']==null)return o;var y=Object.assign({},o);y['fire.dmg']=show(o['fire.dmg']);return y;};}
+})();
+
+/* ---- v0.183（MP-312）判断チップ「味方を探す」に数（○機以上／以下）。「敵の位置」と同じチップの中で「敵／味方」を切り替えられる。つまみ AL183（URL ?al183=0 で off＝v0.182 と同じ）
+ *  中の計算・文・コードは src/engine/8zzzz_al183.js（R.V142R.AL183）。データは「味方を探す」（c.t＝'al'）に数 c.n・くらべ方 c.op を足したもの（敵の数＝v0.181 CN181 と同じ形）
+ *  1. パレット：判断チップの上級に「味方の数」（置くと 全方向・距離300・2機以上）。ストーリーは上級の決まりのまま（第2章クリアまで出ない）。
+ *     そのうえ「味方を探す」をまだ習っていない間（49h_storyhide.js の shChipLocked に c:al がある間）も出さない
+ *  2. 右の欄：「敵の位置」「味方を探す」のどちらでも、いちばん上に「見るもの：敵／味方」。切り替えると t を en⇔al に変える（向き・幅・距離・範囲2・数はそのまま）
+ *     敵→味方：「狙う敵だけ／どれかの敵」・機種は消す。味方→敵：「どれかの敵」にする（味方を探すは「どれかの味方」なので）
+ *     上級をまだ出さない間（ストーリー）と「味方を探す」をまだ習っていない間は出さない
+ *  3. 右の欄：「味方を探す」に「数（範囲の中の味方）」（0〜2機・以上／以下）。「1機以上」は今までの「味方を探す」と同じ（データも前の形）
+ *  4. 盤面のチップの小さな字：後ろに ≥2／≤1
+ *  5. 資料室のチップ一覧（LB151.S）に「味方の数」
+ *  ※ 名前がほかの枝とぶつからないように、このファイルの関数は al183 で始める ---- */
+function al183On(){return !!(R.V142R&&R.V142R.AL183&&R.V142R.AL183.on);}
+function al183Is(ch){return al183On()&&!!ch&&ch.k==='c'&&!!ch.c&&ch.c.t==='al'&&ch.c.n!=null;}
+function al183Locked(){return typeof shChipLocked==='function'&&shChipLocked().indexOf('c:al')>=0;}
+var AL183UI={def:{t:'al',dir:0,w:360,r:300,n:2,op:'ge'},ns:[0,1,2]};
+// 1. パレット
+(function(){if(!al183On()||typeof PAL==='undefined')return;
+  PAL.forEach(function(s){if(s.id!=='cond')return;var l0=s.l;s.l=function(){var l=l0.apply(this,arguments),k=-1;l.forEach(function(it,i){if(it.key==='c:al')k=i;});
+    var it={key:'c:alc',make:function(){return pCond(JSON.parse(JSON.stringify(AL183UI.def)));}};
+    return k<0?l.concat([it]):l.slice(0,k+1).concat([it],l.slice(k+1));};});
+  PNAME['c:alc']='味方の数';PSHORT['c:alc']='範囲の味方を数える';
+  PHELP['c:alc']='決めた向き・幅・距離の中にいる味方（自分は入れない）を数える。○機以上／○機以下なら「はい」。例：近くに味方が1機もいなければ味方の方へ寄る（3対3向け）';
+  if(typeof advVis==='function'){var v0=advVis;advVis=function(k){if(k==='c:alc'&&al183Locked())return false;return v0.apply(this,arguments);};}
+})();
+// 4. 盤面のチップの小さな字
+(function(){if(!al183On()||typeof cellEl!=='function')return;var e0=cellEl;cellEl=function(ch){var d=e0.apply(this,arguments);
+  try{if(al183Is(ch)&&d){var lb=d.querySelector('.lb');if(lb&&!lb.dataset.al183){lb.dataset.al183=1;lb.textContent=lb.textContent+(ch.c.op==='le'?'≤':'≥')+ch.c.n;}}}catch(e){}return d;};})();
+// 2・3. 右の欄
+(function(){if(!al183On()||typeof renderEdit!=='function')return;var r0=renderEdit;renderEdit=function(){var r=r0.apply(this,arguments);try{al183Edit();}catch(e){}return r;};})();
+function al183Txt(c){var n=c.n==null?1:c.n,le=c.n!=null&&c.op==='le';
+  return le?(n>0?L('扇形の中の味方（自分は入れない）が{n}機以下なら「はい」（0機も「はい」）',{n:n}):L('扇形の中に味方が1機もいなければ「はい」')):L('扇形の中に味方（自分は入れない）が{n}機以上いれば「はい」',{n:n});}
+function al183Swap(ch,to){var c=ch.c;if(c.t===to)return;pushUndo(clone(st.prog));
+  if(to==='al'){c.t='al';var keep=!!c.a;delete c.a;delete c.bd;if(!keep){delete c.n;delete c.op;}}
+  else{c.t='en';c.a=1;if(!(R.V142R.CN181&&R.V142R.CN181.on)){delete c.n;delete c.op;}}
+  changed();}
+function al183Edit(){var ed=$('chiped');if(!ed||!st||!st.prog||selCell<0||!al183On())return;var ch=st.prog.cells[selCell];
+  if(!ch||ch.k!=='c'||!ch.c||(ch.c.t!=='en'&&ch.c.t!=='al'))return;
+  var hide=typeof advMode==='function'&&advMode()==='hide';
+  // 2. 敵／味方
+  if(!hide&&!al183Locked()&&!ed.querySelector('.al183sw')){var sw=el('div','al183sw');sw.appendChild(el('label',null,L('見るもの')));
+    sw.appendChild(pick([['en',L('敵')],['al',L('味方')]],ch.c.t,function(v){al183Swap(ch,v);},'al183t'));
+    var sc=ed.querySelector('.scan');ed.insertBefore(sw,sc||null);}
+  // 3. 数（味方を探すのとき）
+  if(ch.c.t!=='al'||ed.querySelector('.al183'))return;
+  if(ch.c.n==null&&hide)return;/* ストーリーで上級をまだ出していない間は、数を入れたチップだけ */
+  var c=ch.c,n=c.n==null?1:c.n,op=c.n==null?'ge':c.op==='le'?'le':'ge';
+  var set=function(nn,oo){pushUndo(clone(st.prog));if(nn===1&&oo==='ge'){delete c.n;delete c.op;}/* 1機以上＝今までの「味方を探す」と同じ（データも前の形） */else{c.n=nn;c.op=oo;}changed();};
+  var ns=AL183UI.ns.indexOf(n)<0?AL183UI.ns.concat([n]):AL183UI.ns;
+  var box=el('div','al183');box.appendChild(el('label',null,L('数（範囲の中の味方）')));
+  box.appendChild(pick(ns.map(function(k){return [k,L('{n}機',{n:k})];}),n,function(v){set(+v,op);},'al183n'));
+  box.appendChild(pick([['ge',L('以上')],['le',L('以下')]],op,function(v){set(n,v);},'al183op'));
+  box.appendChild(el('p','hint al183t',al183Txt(c)));
+  box.appendChild(help('al183',L('説明'),L('数：扇形の中にいる味方を数えます（自分と、こわれた味方は数えません）。「1機以上」は今までの「味方を探す」と同じです。3対3では味方は自分のほかに2機なので、「2機以上」＝2機とも近くにいる。例：全方向・距離200で「0機以下」（＝1機もいない）が「はい」なら、味方の方へ寄る。1対1では味方がいないので、「0機以下」はいつも「はい」です。')));
+  var at=ed.querySelector('#ynf')||ed.querySelector('.g2.yn');ed.insertBefore(box,at||null);}/* 行き先の矢印（F の見出しと はい／いいえ）の前 */
+// 5. 資料室のチップ一覧
+(function(){if(!al183On()||typeof LB151==='undefined'||!LB151.S)return;
+  LB151.S['c:alc']=function(){var o=LB151.rowsScan?LB151.rowsScan('al'):[];
+    return {set:o.concat([[L('数'),L('0〜2機・以上／以下'),L('自分は数えない。1機以上＝「味方を探す」と同じ')],[L('見るもの'),L('敵／味方'),L('右の欄で「敵の位置」と切り替えられる')]]),yes:L('扇形の中の味方の数が、決めた数以上（以下）'),no:L('ちがう'),tip:L('味方の方へ寄る：近くに味方が1機もいなければ、前（幅60°）に味方がいるまで向きを変えて歩く（3対3向け）'),fig:'al'};};})();
+// 英語（訳の表 LT.en。チップの名前は Find ally・Enemy count にそろえる）
+if(typeof LT!=='undefined'&&LT.en)Object.assign(LT.en,{
+  '味方の数':'Ally count','範囲の味方を数える':'Count allies in range',
+  '決めた向き・幅・距離の中にいる味方（自分は入れない）を数える。○機以上／○機以下なら「はい」。例：近くに味方が1機もいなければ味方の方へ寄る（3対3向け）':'Counts the allies (not yourself) in the chosen direction, width and distance. "Yes" at N or more / N or fewer. E.g. move toward your allies when none is near (for 3 vs 3)',
+  '見るもの':'Look for','味方':'Ally','数（範囲の中の味方）':'Count (allies in range)',
+  '扇形の中の味方（自分は入れない）が{n}機以下なら「はい」（0機も「はい」）':'"Yes" if {n} or fewer allies (not counting yourself) are in the fan (0 is also "Yes")',
+  '扇形の中に味方が1機もいなければ「はい」':'"Yes" if no ally is in the fan',
+  '扇形の中に味方（自分は入れない）が{n}機以上いれば「はい」':'"Yes" if {n} or more allies (not counting yourself) are in the fan',
+  '数：扇形の中にいる味方を数えます（自分と、こわれた味方は数えません）。「1機以上」は今までの「味方を探す」と同じです。3対3では味方は自分のほかに2機なので、「2機以上」＝2機とも近くにいる。例：全方向・距離200で「0機以下」（＝1機もいない）が「はい」なら、味方の方へ寄る。1対1では味方がいないので、「0機以下」はいつも「はい」です。':'Count: counts the allies in the fan (not yourself, and not destroyed allies). "1 or more" is the same as the old "Find ally". In 3 vs 3 you have 2 allies, so "2 or more" means both are near. E.g. all directions, distance 200, "0 or fewer" (no ally near) — on "Yes" move toward your allies. In 1 vs 1 there are no allies, so "0 or fewer" is always "Yes".',
+  '0〜2機・以上／以下':'0-2 · or more / or fewer','自分は数えない。1機以上＝「味方を探す」と同じ':'Does not count yourself. "1 or more" = "Find ally"',
+  '敵／味方':'Enemy / Ally','右の欄で「敵の位置」と切り替えられる':'Switch with "Enemy position" in the settings panel',
+  '扇形の中の味方の数が、決めた数以上（以下）':'The number of allies in the fan is at least (at most) the set number',
+  '味方の方へ寄る：近くに味方が1機もいなければ、前（幅60°）に味方がいるまで向きを変えて歩く（3対3向け）':'Move toward allies: when none is near, turn until an ally is ahead (60° wide), then walk (for 3 vs 3)'
+});
+
+/* ---- v0.183（MP-313・sue 2026-12-13 16:08）：紫の弾の速さ ×1.3（届く距離は同じ）・黄のマシンガンのダメージをさらに ×1.1（ダウン値はそのまま）。つまみ BL183（URL ?bl183=0 で off＝v0.182 と同じ）
+ *  中身は src/engine/8zzz_bl183.js（試合を作るとき紫の機体の武器の写しの弾の速さ ×1.3・飛ぶ時間 ÷1.3、黄のマシンガンの写しに ×1.1）
+ *  画面の側（効かない所は YD181 と同じ。YD181 を ?yd181=0 で切っても、こちらは同じ所を外す）：
+ *   1 体験版の実戦1〜4（TRIAL_DUELS）・その練習（RE177）・ストーリーのはじめの試合（rp.intro）・ストーリーの面は rule に bl183no を付けて今のまま
+ *     体験版の挑戦状（rp.ch158・rule.dr171）も今のまま（BL183.dr＝1）
+ *   2 資料室の表（R.bodyNumTable・R.bodyNums）：ストーリーの外では、紫の「弾の速さ」×1.3・「弾の届く長さ（飛ぶ時間）」÷1.3、黄の「弾1発のダメージ」×1.1 を見せる（試合の中と同じ数字）
+ *  確かめ：node tools/test_bl183.js（Node）・node tools/ui_bl183.js（画面）
+ * ---- */
+var BL183U=R.V142W&&R.V142W.BL183;
+(function(){if(!BL183U||!BL183U.on)return;
+  function isTrial(id){return !!id&&typeof ED_FRIEND!=='undefined'&&ED_FRIEND&&typeof TRIAL_DUELS!=='undefined'&&TRIAL_DUELS.indexOf(id)>=0;}
+  var FR=typeof ED_FRIEND!=='undefined'&&!!ED_FRIEND;if(FR)BL183U.dr=1;
+  function keep(rp){return !!(rp&&(rp.story||rp.intro||isTrial(rp.duel)||isTrial(rp.re177)||(FR&&rp.ch158)));}
+  BL183U.keep=keep;BL183U.ui={mark:0};
+  if(typeof startBattle==='function'){var sb0=startBattle;startBattle=function(rp){try{if(keep(rp)&&!(rp.rule&&rp.rule.bl183no)){rp.rule=Object.assign({},rp.rule||{},{bl183no:1});BL183U.ui.mark++;}}catch(e){}return sb0.apply(this,arguments);};}
+  function free(){return !(typeof storyOn==='function'&&storyOn());}
+  var F={art:{'fire.spd':function(v){return BL183U.r2(v*BL183U.pv);},'fire.life':function(v){return Math.round(v/BL183U.pv);}},base:{'fire.dmg':function(v){return BL183U.r2(v*BL183U.y);}}};
+  function show(bk,k,v){var f=F[bk]&&F[bk][k];return f&&typeof v==='number'?f(v):v;}
+  if(R.bodyNumTable){var t0=R.bodyNumTable;R.bodyNumTable=function(){var r=t0.apply(this,arguments);if(!free())return r;
+    return r.map(function(x){if(!x.v)return x;var y=null;for(var bk in F)if(F[bk][x.k]&&x.v[bk]!=null){if(!y){y=Object.assign({},x);y.v=Object.assign({},x.v);}y.v[bk]=show(bk,x.k,x.v[bk]);}return y||x;});};}
+  if(R.bodyNums){var n0=R.bodyNums;R.bodyNums=function(bk){var o=n0.apply(this,arguments);if(!F[bk]||!free()||!o)return o;var y=Object.assign({},o);for(var k in F[bk])if(y[k]!=null)y[k]=show(bk,k,y[k]);return y;};}
 })();
 })();
 </script>
