@@ -1,5 +1,3 @@
-# METAL PROTOCOL 体験版
+# metapro-play
 
-ブラウザで遊べる体験版です： https://sueno-office.github.io/metapro-play/
-
-（このリポジトリには組み立てた体験版だけを置いています。v0.183）
+METAL PROTOCOL（メタプロ）の前の体験版の置き場でした。2026-12-18 に公開を終了しました。
